@@ -76,7 +76,7 @@
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>МВС отчёты</title>
-<meta name="app-build" content="2026-11-27-S">
+<meta name="app-build" content="2026-11-27-V">
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#101820">
 <!-- Подключение DaData для подсказок адресов (локально) -->
@@ -6883,6 +6883,8 @@ body.dark #termInfoModal .ti-title{color:#c39bd3}
 #termZoom{position:fixed;inset:0;z-index:1800;background:rgba(0,0,0,.88);display:flex;align-items:center;justify-content:center;padding:8px}
 #termZoom img{max-width:100%;max-height:100%;object-fit:contain;border-radius:10px}
 </style>
+
+
 </head>
 <body class="tab-4">
 
@@ -9039,7 +9041,6 @@ addrWrap.appendChild(btnMic);
         mapGeocache[shortKey] = [lat, lon];
         saveGeocache();
         _mapHash = '';
-        if (map) renderMapMarkers();
       }
     }
     closeList();
@@ -13118,11 +13119,17 @@ document.getElementById('coordsSave').addEventListener('click', () => {
   mapGeocache[_coordsEditingAddr] = [lat, lon];
   saveGeocache();
 
+  // Предупреждение «Нет на карте» убираем на месте — без перерисовки списка
+  const _editedItem = _coordsEditingItem;
+  document.querySelectorAll('.route-unresolved').forEach(el => {
+    const c = el.closest('.route-card');
+    if (c && c.__routeItem === _editedItem) el.remove();
+  });
+
   showToast('✅ Координаты сохранены');
 
-  // Принудительно обновляем карту
+  // Карту перерисуем при следующем заходе на вкладку «Карта» (в фоне это лишняя нагрузка и мерцание)
   _mapHash = '';
-  if (map) renderMapMarkers();
 
   closeCoordsModal();
 });
@@ -13142,7 +13149,6 @@ document.getElementById('coordsReset').addEventListener('click', () => {
   showToast('🗑 Координаты удалены');
 
   _mapHash = '';
-  if (map) renderMapMarkers();
 
   closeCoordsModal();
 });
@@ -18078,6 +18084,9 @@ function showSoldSheet(item) {
 
 // ── Мини-презентация «Что нового» ──
 const RELEASES = [
+  { build: '2026-11-27-V', date: '27 ноября', title: 'Проще и плавнее', slides: [
+    { tag: 'imp', icon: '🧹', title: 'Помощник убран', text: 'Встроенный помощник (МВС АГЕНТ) удалён полностью — приложение стало проще.' },
+    { tag: 'fix', icon: '📍', title: 'Координаты без мерцания', text: 'При добавлении координат и выборе адреса из подсказки карта больше не перерисовывается на фоне. Предупреждение «Нет на карте» исчезает сразу.' } ] },
   { build: '2026-11-27-S', date: '27 ноября', title: 'Карточка не дрожит', slides: [
     { tag: 'fix', icon: '📏', title: 'Стабильная высота полей', text: 'Поля адреса, заметки и причины в раскрытой карточке больше не меняют высоту при смене B2C/B2B и вида встречи. Подсказки в пустых полях стали короче (Адрес, кв/этаж/домофон, Или напиши причину).' } ] },
   { build: '2026-11-26-R', date: '26 ноября', title: 'Терминалы эквайринга', slides: [
@@ -18249,6 +18258,9 @@ function openTermInfo() {
     return r;
   };
 })();
+
+// чистим данные удалённого помощника
+try { ['agent_fab', 'agent_fab_pos', 'mvs_agent_chat_v1', 'mvs_agent_notes_v1'].forEach(k => localStorage.removeItem(k)); } catch (e) {}
 
 // Запуск дошёл до конца — страховка от белого экрана больше не нужна
 window.__appReady = true;
