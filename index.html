@@ -76,7 +76,7 @@
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>МВС отчёты</title>
-<meta name="app-build" content="2026-11-27-V">
+<meta name="app-build" content="2026-12-05-A">
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#101820">
 <!-- Подключение DaData для подсказок адресов (локально) -->
@@ -8742,6 +8742,147 @@ function buildCardProductsAccordion(item) {
   return wrap;
 }
 
+/* ═══ Сохранённые заметки по клиенту (адрес + квартира), хранятся 30 дней ═══ */
+const mvsClientNotes = (function () {
+  const KEY = 'mvs_client_notes_v1';
+  const TTL = 30 * 864e5;
+  const MAX_ENTRIES = 8;
+  let cache = null;
+  function load() {
+    if (cache) return cache;
+    let d = {};
+    try { d = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { d = {}; }
+    const now = Date.now(); let changed = false;
+    Object.keys(d).forEach(k => { if (!d[k] || !d[k].last || now - d[k].last > TTL) { delete d[k]; changed = true; } });
+    cache = d;
+    if (changed) persist();
+    return cache;
+  }
+  function persist() { try { localStorage.setItem(KEY, JSON.stringify(cache || {})); } catch (e) {} }
+  const APT_RE = /(?:^|[\s,;.])(?:кв(?:артира)?|к\.?\s*в)\.?\s*№?\s*(\d{1,4}[а-яa-z]?)(?![\d])/i;
+  function aptOf(addr, note) {
+    let m = APT_RE.exec(String(addr || ''));
+    if (m) return m[1].toLowerCase();
+    m = APT_RE.exec(String(note || ''));
+    if (m) return m[1].toLowerCase();
+    m = /^\s*(\d{1,4}[а-яa-z]?)(?=\s*[,;]|\s*$|\s+(?!эт|подъ|под\b|п\b))/i.exec(String(note || ''));
+    return m ? m[1].toLowerCase() : '';
+  }
+  function normAddr(addr) {
+    let s = String(addr || '').toLowerCase().replace(/ё/g, 'е');
+    s = s.replace(APT_RE, ' ');
+    s = s.replace(/[.,;:№#()"'«»-]/g, ' ');
+    s = s.replace(/(^|\s)(г|город|ул|улица|пр|просп|проспект|пер|переулок|д|дом|корп|корпус|к|стр|строение|россия)(?=\s|$)/g, ' ');
+    return s.replace(/\s+/g, ' ').trim();
+  }
+  function keyOf(item) {
+    const a = normAddr(item.addr);
+    if (a.length < 4) return '';
+    return a + '|' + aptOf(item.addr, item.note);
+  }
+  function dayStr(ts) {
+    const d = new Date(ts);
+    return String(d.getDate()).padStart(2, '0') + '.' + String(d.getMonth() + 1).padStart(2, '0');
+  }
+  function save(item) {
+    try {
+      const text = String(item.note || '').trim();
+      const key = keyOf(item);
+      if (!key || !text) return;
+      const d = load(), now = Date.now();
+      const rec = d[key] || (d[key] = { last: now, e: [] });
+      const latest = rec.e[rec.e.length - 1];
+      const today = new Date(now).toDateString();
+      if (latest && latest.t === text) { /* без изменений */ }
+      else if (latest && new Date(latest.ts).toDateString() === today) { latest.t = text; latest.ts = now; }
+      else rec.e.push({ ts: now, t: text });
+      if (rec.e.length > MAX_ENTRIES) rec.e = rec.e.slice(-MAX_ENTRIES);
+      rec.last = now;
+      persist();
+    } catch (e) {}
+  }
+  function find(item) {
+    try {
+      const key = keyOf(item); if (!key) return null;
+      const rec = load()[key]; if (!rec || !rec.e.length) return null;
+      return rec;
+    } catch (e) { return null; }
+  }
+  function touch(rec) {
+    const now = Date.now();
+    if (now - rec.last > 6 * 36e5) { rec.last = now; persist(); }
+  }
+  let styled = false;
+  function addStyle() {
+    if (styled) return; styled = true;
+    const st = document.createElement('style');
+    st.textContent = '.cn-chip{margin:4px 0 2px;padding:6px 8px;border-radius:10px;background:rgba(243,156,18,.14);border:1px solid rgba(243,156,18,.45);font-size:12px;line-height:1.35;color:#6b4a00}' +
+      'body.dark .cn-chip{background:rgba(243,156,18,.16);color:#f5d08a;border-color:rgba(243,156,18,.4)}' +
+      '.cn-chip .cn-h{font-weight:800;margin-bottom:2px}.cn-chip .cn-row{display:flex;gap:6px;align-items:flex-start;margin-top:3px}' +
+      '.cn-chip .cn-t{flex:1;word-break:break-word}.cn-chip button{border:0;border-radius:8px;padding:4px 8px;font:inherit;font-weight:700;background:#f39c12;color:#fff;cursor:pointer}' +
+      '.cn-chip button.cn-x{background:transparent;color:inherit;opacity:.7;padding:4px 6px}.cn-chip button.cn-more{background:transparent;color:inherit;text-decoration:underline;padding:2px 0;margin-top:2px}';
+    document.head.appendChild(st);
+  }
+  function attach(card, item, noteWrap, noteInput, collapsedNote, onApplied) {
+    addStyle();
+    if (String(item.note || '').trim()) save(item);
+    const chip = document.createElement('div');
+    chip.className = 'cn-chip'; chip.style.display = 'none';
+    noteWrap.insertAdjacentElement('afterend', chip);
+    let dismissedKey = '', expanded = false;
+    function apply(text) {
+      const cur = String(noteInput.value || '').trim();
+      if (cur === text) return;
+      noteInput.value = cur ? cur + ', ' + text : text;
+      item.note = noteInput.value;
+      collapsedNote.textContent = item.note.trim();
+      try { onApplied(); } catch (e) {}
+      save(item); render();
+      try { showToast('📝 Заметка подставлена'); } catch (e) {}
+    }
+    function render() {
+      const rec = find(item), key = keyOf(item);
+      const cur = String(noteInput.value || '').trim();
+      if (!rec || key === dismissedKey) { chip.style.display = 'none'; return; }
+      const list = rec.e.slice().reverse().filter(x => x.t !== cur);
+      if (!list.length) { chip.style.display = 'none'; return; }
+      touch(rec);
+      chip.innerHTML = '';
+      const h = document.createElement('div'); h.className = 'cn-h';
+      h.textContent = '💾 Заметка по этому клиенту';
+      chip.appendChild(h);
+      const shown = expanded ? list : list.slice(0, 1);
+      shown.forEach(x => {
+        const row = document.createElement('div'); row.className = 'cn-row';
+        const t = document.createElement('div'); t.className = 'cn-t'; t.textContent = dayStr(x.ts) + ': ' + x.t;
+        const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Подставить';
+        b.addEventListener('click', e => { e.stopPropagation(); apply(x.t); });
+        row.appendChild(t); row.appendChild(b);
+        if (row === undefined) return;
+        chip.appendChild(row);
+      });
+      if (list.length > 1 && !expanded) {
+        const m = document.createElement('button'); m.type = 'button'; m.className = 'cn-more';
+        m.textContent = 'ещё ' + (list.length - 1);
+        m.addEventListener('click', e => { e.stopPropagation(); expanded = true; render(); });
+        chip.appendChild(m);
+      }
+      const x = document.createElement('button'); x.type = 'button'; x.className = 'cn-x'; x.textContent = 'Скрыть';
+      x.addEventListener('click', e => { e.stopPropagation(); dismissedKey = key; render(); });
+      chip.appendChild(x);
+      chip.style.display = '';
+    }
+    ['click', 'pointerdown', 'touchstart'].forEach(t => chip.addEventListener(t, e => e.stopPropagation(), { passive: true }));
+    let idle = null;
+    noteInput.addEventListener('input', () => { clearTimeout(idle); idle = setTimeout(() => { save(item); render(); }, 2500); });
+    ['blur', 'change'].forEach(t => noteInput.addEventListener(t, () => { clearTimeout(idle); save(item); render(); }));
+    card.__cnRefresh = render;
+    card.__cnSave = () => { save(item); render(); };
+    render();
+  }
+  return { attach, save, find, keyOf };
+})();
+
 function buildRouteCard(item, timeId, timeLabel, forceExpanded) {
   const card = document.createElement('div');
   card.__routeItem = item;
@@ -8895,6 +9036,7 @@ function persistAddressInput() {
   if (addrChanged) item.addrDisplay = addrInput.value;   // ручная правка — короткая версия для отчёта тоже обновляется
   addrCollapsed.textContent = item.addr || '';           // короткая карточка показывает актуальный адрес
   saveRouteState(routeState);
+  try { if (card.__cnRefresh) card.__cnRefresh(); } catch (e) {}
   autoGrow(addrInput);
   _mapHash = '';
 }
@@ -9360,6 +9502,7 @@ item.note = existing ? existing + ', ' + normalized : normalized;
       noteInput.value = item.note;
       collapsedNote.textContent = (item.note || '').trim();
       showToast('✅ ' + normalized);
+      try { if (card.__cnSave) card.__cnSave(); } catch (e) {}
     }
   };
   rec.onerror = (e) => {
@@ -9379,6 +9522,7 @@ noteWrap.appendChild(collapsedNote);
 noteWrap.appendChild(noteInput);
 noteWrap.appendChild(btnNoteMic);
 fields.appendChild(noteWrap);
+try { mvsClientNotes.attach(card, item, noteWrap, noteInput, collapsedNote, saveNoteValue); } catch (e) {}
 // ─── Панель записи голоса удалена ───
 topRow.appendChild(fields);
 
@@ -10406,7 +10550,7 @@ const SECTIONS1 = [
     { id: 'biz_rko',  name: 'РКО',              up: 0.48, od: 0, type: 'biz' },
     { id: 'biz_ip',   name: 'Идентификация ИП', up: 0.26, od: 0, type: 'biz' },
     { id: 'biz_card', name: 'Бизнес карта',     up: 0.20, od: 0, type: 'biz' },
-    { id: 'biz_terminal', name: 'Терминал',      up: 0.20, od: 0, type: 'biz' },
+    { id: 'biz_terminal', name: 'Терминал',      up: 0.25, od: 0, type: 'biz' },
   ]},
 
   // ─── СИМ (жёлтый) ───
