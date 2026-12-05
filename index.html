@@ -2406,7 +2406,19 @@ body.dark .modal-overlay#quickReportModal .quick-modal {
   body.dark .rs-ptext { color: #90a4ae; }
   .rs-reset { color: #2980b9; cursor: pointer; text-decoration: underline; }
   body.dark .rs-reset { color: #5dade2; }
-  .route-filter-head { display:flex; align-items:center; justify-content:space-between; }
+  .rs-breakdown { grid-column: 1 / -1; margin-top: 2px; border-radius: 10px; background: #f8f9fa; border: 1px solid #e8e8e8; padding: 2px 8px; }
+  body.dark .rs-breakdown { background: #1c2733; border-color: #2c3a48; }
+  .rs-brow { display: flex; align-items: center; gap: 8px; padding: 6px 0; font-size: 12px; color: #2c3e50; }
+  .rs-brow + .rs-brow { border-top: 1px solid rgba(120,135,150,.2); }
+  body.dark .rs-brow { color: #e8eef5; }
+  .rs-bt { font-weight: 800; min-width: 84px; }
+  .rs-bc { opacity: .75; }
+  .rs-bchips { margin-left: auto; display: flex; gap: 4px; }
+  .rs-bchips em { font-style: normal; font-weight: 800; font-size: 11px; padding: 1px 6px; border-radius: 6px; }
+  .rs-bchips .c-done { background: rgba(39,174,96,.16); color: #1e8449; } body.dark .rs-bchips .c-done { color: #4ade80; }
+  .rs-bchips .c-wait { background: rgba(52,152,219,.16); color: #2471a3; } body.dark .rs-bchips .c-wait { color: #5dade2; }
+  .rs-bchips .c-ndz { background: #c2185b; color: #fff; }
+  .rs-bchips .c-pr { background: rgba(144,164,174,.25); color: #5a6b7a; } body.dark .rs-bchips .c-pr { color: #b0bec5; }
   .route-stat.wait .rs-value { color: #2980b9; }
   .route-stat.done .rs-value { color: #27ae60; }
   .route-stat.perenos .rs-value { 
@@ -10226,7 +10238,15 @@ const _flt = window._routeStatFilter || null;
   });
 });
 const _allCell = stats.querySelector('.route-stat:not(.wait):not(.done):not(.ndz):not(.perenos):not(.oos)');
-if (_allCell) { _allCell.classList.add('clickable'); _allCell.addEventListener('click', () => { if (!window._routeStatFilter) return; window._routeStatFilter = null; vibro(10); renderRoute(); }); }
+if (_allCell) {
+  _allCell.classList.add('clickable');
+  if (window._routeSlotBreakdown && !_flt) _allCell.classList.add('rs-active');
+  _allCell.addEventListener('click', () => {
+    if (window._routeStatFilter) window._routeStatFilter = null;          // при включённом фильтре «Всего» сбрасывает его
+    else window._routeSlotBreakdown = !window._routeSlotBreakdown;        // иначе — раскрывает разбивку по слотам
+    vibro(10); renderRoute();
+  });
+}
 if (c.total > 0) {
   const pct = n => (n / c.total * 100).toFixed(1) + '%';
   const prog = document.createElement('div');
@@ -10236,6 +10256,21 @@ if (c.total > 0) {
   const rst = prog.querySelector('.rs-reset');
   if (rst) rst.addEventListener('click', () => { window._routeStatFilter = null; vibro(10); renderRoute(); });
   stats.appendChild(prog);
+  if (window._routeSlotBreakdown && !_flt) {
+    const bd = document.createElement('div');
+    bd.className = 'rs-breakdown';
+    let rows = '';
+    ROUTE_TIMES.forEach(t => {
+      const l = routeState.lists[t.id] || [];
+      if (!l.length) return;
+      const n = st => l.filter(x => x.status === st).length;
+      const w = n('wait'), d = n('done'), z = n('ndz'), p = n('perenos');
+      rows += `<div class="rs-brow"><span class="rs-bt">${t.label}</span><span class="rs-bc"><b>${l.length}</b> встр.</span>`
+        + `<span class="rs-bchips">${d ? `<em class="c-done">✓${d}</em>` : ''}${w ? `<em class="c-wait">⏳${w}</em>` : ''}${z ? `<em class="c-ndz">НДЗ ${z}</em>` : ''}${p ? `<em class="c-pr">ПР ${p}</em>` : ''}</span></div>`;
+    });
+    bd.innerHTML = rows || '<div class="rs-brow"><span class="rs-bt">Нет встреч по слотам</span></div>';
+    stats.appendChild(bd);
+  }
 }
 frag.appendChild(stats);
 const voiceBatchBtn = document.createElement('button');
@@ -18312,6 +18347,7 @@ const RELEASES = [
   { build: '2026-12-05-A', date: '5 декабря', title: 'Заметки и новые свайпы', slides: [
     { tag: 'new', icon: '💾', title: 'Заметки по клиенту — 30 дней', text: 'Заметка из карточки запоминается по адресу и квартире. Когда этого клиента назначат снова, под полем заметки появится плашка с сохранённым текстом — «Подставить» вставит этаж, код домофона и остальное. Новые записи дописываются с датой, срок хранения продлевается при каждом использовании.' },
     { tag: 'imp', icon: '👆', title: 'Новые свайпы короткой карточки', text: 'Свайп вправо — «Ждёт», влево — «Готово». Если зажать карточку (телефон завибрирует): потянуть вверх — «НДЗ», вниз — «Удалить» (с кнопкой «Вернуть»).' },
+    { tag: 'new', icon: '🕒', title: 'Разбивка по слотам', text: 'Нажми «Всего» — под плашкой раскроется список слотов: сколько встреч в каждом и сколько проведено, ждёт, НДЗ и перенесено. Ещё раз — свернуть.' },
     { tag: 'new', icon: '📊', title: 'Плашка статусов: фильтр и прогресс', text: 'Нажми «Ждут», «Пров.», «НДЗ», «ПР/ОТ» или «Не в слот» — ниже останутся только такие встречи. Повторное нажатие или «Всего» сбрасывает фильтр. Под цифрами — полоска прогресса дня.' },
     { tag: 'imp', icon: '🧹', title: 'В «МВС» убран заголовок', text: 'Надпись «МВС» с датой сверху больше не занимает место — осталась только кнопка меню ⋮.' },
     { tag: 'imp', icon: '💳', title: 'Терминал — 0,25 УП', text: 'За встречу «Терминал» теперь считается 0,25 УП. Прошлые дни не пересчитываются.' } ] },
