@@ -2395,6 +2395,18 @@ body.dark .modal-overlay#quickReportModal .quick-modal {
     white-space: nowrap;
   }
   .route-stat .rs-value { font-size: 17px; font-weight: 800; color: #2c3e50; }
+  .route-stat.rs-active { border-color: #2980b9 !important; box-shadow: 0 0 0 2px rgba(41,128,185,.35) !important; }
+  .route-stats .rs-progress { grid-column: 1 / -1; }
+  .rs-bar { display: flex; height: 6px; border-radius: 4px; overflow: hidden; background: #dde3ea; }
+  body.dark .rs-bar { background: #2c3a48; }
+  .rs-bar i { display: block; height: 100%; transition: width .3s ease; }
+  .rs-bar .p-done { background: #27ae60; } .rs-bar .p-wait { background: #3498db; }
+  .rs-bar .p-ndz { background: #c2185b; } .rs-bar .p-pr { background: #90a4ae; }
+  .rs-ptext { font-size: 11px; font-weight: 700; color: #5a6b7a; margin-top: 4px; text-align: center; }
+  body.dark .rs-ptext { color: #90a4ae; }
+  .rs-reset { color: #2980b9; cursor: pointer; text-decoration: underline; }
+  body.dark .rs-reset { color: #5dade2; }
+  .route-filter-head { display:flex; align-items:center; justify-content:space-between; }
   .route-stat.wait .rs-value { color: #2980b9; }
   .route-stat.done .rs-value { color: #27ae60; }
   .route-stat.perenos .rs-value { 
@@ -10198,6 +10210,33 @@ stats.innerHTML = `
   <div class="route-stat ndz"><div class="rs-label">НДЗ</div><div class="rs-value">${c.ndz}</div></div>
   <div class="route-stat perenos"><div class="rs-label">ПР/ОТ</div><div class="rs-value">${c.perenos}</div></div>
   <div class="route-stat oos"><div class="rs-label">НЕ В СЛОТ</div><div class="rs-value">${getOutOfSlotDoneCount()}</div></div>`;
+// ─── Плашка: фильтр по нажатию и полоска прогресса ───
+if (_openSlotId !== window._routeStatFilterSlot) window._routeStatFilter = null;   // открыли слот — фильтр сбрасывается
+const _flt = window._routeStatFilter || null;
+['wait', 'done', 'ndz', 'perenos', 'oos'].forEach(k => {
+  const cell = stats.querySelector('.route-stat.' + k);
+  if (!cell) return;
+  cell.classList.add('clickable');
+  if (_flt === k) cell.classList.add('rs-active');
+  cell.addEventListener('click', () => {
+    window._routeStatFilter = (window._routeStatFilter === k) ? null : k;
+    window._routeStatFilterSlot = _openSlotId;
+    vibro(10);
+    renderRoute();
+  });
+});
+const _allCell = stats.querySelector('.route-stat:not(.wait):not(.done):not(.ndz):not(.perenos):not(.oos)');
+if (_allCell) { _allCell.classList.add('clickable'); _allCell.addEventListener('click', () => { if (!window._routeStatFilter) return; window._routeStatFilter = null; vibro(10); renderRoute(); }); }
+if (c.total > 0) {
+  const pct = n => (n / c.total * 100).toFixed(1) + '%';
+  const prog = document.createElement('div');
+  prog.className = 'rs-progress';
+  prog.innerHTML = `<div class="rs-bar"><i class="p-done" style="width:${pct(c.done)}"></i><i class="p-wait" style="width:${pct(c.wait)}"></i><i class="p-ndz" style="width:${pct(c.ndz)}"></i><i class="p-pr" style="width:${pct(c.perenos)}"></i></div>`
+    + `<div class="rs-ptext">Проведено ${c.done} из ${c.total} · ${Math.round(c.done / c.total * 100)}%` + (_flt ? ' · <b class="rs-reset">сбросить фильтр ✕</b>' : '') + `</div>`;
+  const rst = prog.querySelector('.rs-reset');
+  if (rst) rst.addEventListener('click', () => { window._routeStatFilter = null; vibro(10); renderRoute(); });
+  stats.appendChild(prog);
+}
 frag.appendChild(stats);
 const voiceBatchBtn = document.createElement('button');
 voiceBatchBtn.type = 'button';
@@ -10337,7 +10376,7 @@ btn.dataset.slotId = t.id;
 });
 
 // ─── ПОСЛЕ всех кнопок — открытый слот с карточками ───
-if (_openSlotId) {
+if (_openSlotId && !_flt) {
   const t = ROUTE_TIMES.find(x => x.id === _openSlotId);
   if (t) {
     const list = routeState.lists[t.id] || [];
@@ -10410,10 +10449,38 @@ if (_openSlotId) {
 
 frag.appendChild(grid);
 
+// ─── Отфильтрованный список по нажатию на плашку ───
+if (_flt) {
+  const names = { wait: 'Ждут', done: 'Проведены', ndz: 'НДЗ', perenos: 'Перенос / отмена', oos: 'Не в слот' };
+  const entries = [];
+  ROUTE_TIMES.forEach(t => (routeState.lists[t.id] || []).forEach(item => {
+    const ok = _flt === 'oos' ? (item.status === 'done' && item.addr && item.addr.trim() && isOutOfSlot(item, t.id)) : item.status === _flt;
+    if (ok) entries.push({ item, time: t });
+  }));
+  const fblock = document.createElement('div');
+  fblock.className = 'route-time-block route-pending-block';
+  const fh = document.createElement('div');
+  fh.className = 'route-time-header';
+  fh.innerHTML = `<div class="rth-left"><span>${names[_flt]}</span></div><div class="rth-right"><div class="rth-count">${entries.length}</div></div>`;
+  fblock.appendChild(fh);
+  const fbody = document.createElement('div');
+  fbody.className = 'route-time-body';
+  if (!entries.length) {
+    const empty = document.createElement('div');
+    empty.className = 'route-empty route-column-empty';
+    empty.textContent = 'Нет встреч с таким статусом';
+    fbody.appendChild(empty);
+  } else {
+    entries.forEach(({ item, time }) => fbody.appendChild(buildRouteCard(item, time.id, time.label)));
+  }
+  fblock.appendChild(fbody);
+  frag.appendChild(fblock);
+}
+
 // ─── Переключаемые разделы под слотами: «Встречи» / «В работе» ───
 let pendingCount = 0;
 let firstPendingBlock = null;
-if (!_openSlotId) {
+if (!_openSlotId && !_flt) {
   const columns = document.createElement('div');
   columns.className = 'route-meetings-columns route-meetings-switcher';
   const activeTab = window._routeMeetingsActiveTab === 'working' ? 'working' : 'scheduled';
@@ -18245,6 +18312,7 @@ const RELEASES = [
   { build: '2026-12-05-A', date: '5 декабря', title: 'Заметки и новые свайпы', slides: [
     { tag: 'new', icon: '💾', title: 'Заметки по клиенту — 30 дней', text: 'Заметка из карточки запоминается по адресу и квартире. Когда этого клиента назначат снова, под полем заметки появится плашка с сохранённым текстом — «Подставить» вставит этаж, код домофона и остальное. Новые записи дописываются с датой, срок хранения продлевается при каждом использовании.' },
     { tag: 'imp', icon: '👆', title: 'Новые свайпы короткой карточки', text: 'Свайп вправо — «Ждёт», влево — «Готово». Если зажать карточку (телефон завибрирует): потянуть вверх — «НДЗ», вниз — «Удалить» (с кнопкой «Вернуть»).' },
+    { tag: 'new', icon: '📊', title: 'Плашка статусов: фильтр и прогресс', text: 'Нажми «Ждут», «Пров.», «НДЗ», «ПР/ОТ» или «Не в слот» — ниже останутся только такие встречи. Повторное нажатие или «Всего» сбрасывает фильтр. Под цифрами — полоска прогресса дня.' },
     { tag: 'imp', icon: '🧹', title: 'В «МВС» убран заголовок', text: 'Надпись «МВС» с датой сверху больше не занимает место — осталась только кнопка меню ⋮.' },
     { tag: 'imp', icon: '💳', title: 'Терминал — 0,25 УП', text: 'За встречу «Терминал» теперь считается 0,25 УП. Прошлые дни не пересчитываются.' } ] },
   { build: '2026-11-27-V', date: '27 ноября', title: 'Проще и плавнее', slides: [
