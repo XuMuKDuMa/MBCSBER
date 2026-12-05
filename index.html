@@ -18054,9 +18054,14 @@ document.getElementById('btnCheckUpdate')?.addEventListener('click', () => {
     if (APP_BUILD) {
       if (prev && prev !== APP_BUILD) {
         setTimeout(() => {
-          iosBanner({ title: 'Приложение обновлено', sub: 'Сборка ' + APP_BUILD + ' · посмотри, что нового', icon: '✓', kind: 'ok', sticky: true,
+          // что изменилось с прошлой сборки: заголовки всех новых пунктов
+          let titles = [];
+          try { RELEASES.filter(r => r.build > prev).forEach(r => r.slides.forEach(x => titles.push(x.title))); } catch (e) {}
+          const more = titles.length > 3 ? ' и ещё ' + (titles.length - 3) : '';
+          const what = titles.length ? titles.slice(0, 3).join(' · ') + more : 'посмотри, что нового';
+          iosBanner({ title: 'Приложение обновлено', sub: 'Сборка ' + APP_BUILD + ' · ' + what, icon: '✓', kind: 'ok', sticky: true,
             actions: [{ label: 'Подробнее', primary: true, fn: () => openWhatsNew(prev) }, { label: 'Закрыть' }] });
-          sysNotify('МВС отчёты', 'Приложение обновлено · сборка ' + APP_BUILD);
+          sysNotify('МВС отчёты', 'Приложение обновлено · сборка ' + APP_BUILD + (titles.length ? '\n' + titles.slice(0, 3).join('\n') + more : ''));
         }, 1800);
       }
       localStorage.setItem('app_build_seen', APP_BUILD);
