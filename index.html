@@ -6773,8 +6773,8 @@ body.dark #whatsNew .wn-card{background:linear-gradient(160deg,rgba(40,58,82,.95
 #app4 .route-card.swipe-right::before,#app4 .route-card.swipe-left::before{content:none!important}
 /* подложка под карточкой */
 .swipe-under{position:absolute;z-index:0;display:flex;align-items:center;justify-content:space-between;padding:0 22px;box-sizing:border-box;border-radius:12px;overflow:hidden;pointer-events:none}
-.swipe-under.right{background:linear-gradient(90deg,#1e9e55,#2ecc71)}
-.swipe-under.left{background:linear-gradient(270deg,#c0392b,#e74c3c)}
+.swipe-under.right{background:linear-gradient(90deg,#2471a3,#3498db)}
+.swipe-under.left{background:linear-gradient(270deg,#1e9e55,#2ecc71)}
 .swipe-under span{font-size:17px;font-weight:900;color:#fff;letter-spacing:.3px;opacity:0;transform:scale(.85);transition:transform .15s,opacity .15s;text-shadow:0 1px 3px rgba(0,0,0,.25)}
 .swipe-under.right .su-l,.swipe-under.left .su-r{opacity:.85}
 .swipe-under.armed span{opacity:1!important;transform:scale(1.15)}
@@ -6819,7 +6819,11 @@ body.dark #screen4 #app4 .route-card.collapsed.swiping{background:#1c2832!import
 #app4 .route-card.collapsed{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #screen4 #app4 .route-card.collapsed.holding{transform:scale(.975)!important;box-shadow:0 8px 22px rgba(52,152,219,.45)!important;transition:transform .12s!important}
 .swipe-under span.su-d{display:none}
-.swipe-under.down{background:linear-gradient(180deg,#2471a3,#3498db);align-items:flex-start;justify-content:center;padding-top:12px}
+.swipe-under.down{background:linear-gradient(180deg,#c0392b,#e74c3c);align-items:flex-start;justify-content:center;padding-top:12px}
+.swipe-under.up{background:linear-gradient(0deg,#d35400,#f39c12);align-items:flex-end;justify-content:center;padding-bottom:12px}
+.swipe-under.up .su-l,.swipe-under.up .su-r,.swipe-under.up .su-d{display:none}
+.swipe-under.up span.su-u{display:block;opacity:.9}
+.swipe-under span.su-u{display:none}
 .swipe-under.down .su-l,.swipe-under.down .su-r{display:none}
 .swipe-under.down span.su-d{display:block;opacity:.9}
 #screen4 #app4 .route-card.collapsed.swiping{z-index:5!important}
@@ -18023,7 +18027,7 @@ function mvsDeleteItem(item) {
     } }] });
 }
 
-// ── Свайп по короткой карточке: вправо — «Готово», влево — «Удалить» ──
+// ── Свайп по короткой карточке: вправо — «Ждёт», влево — «Готово»; удержание + вверх — «НДЗ», вниз — «Удалить» ──
 // Карточка двигается за пальцем, а под ней открывается цветная подложка с подписью
 (function initCardSwipe() {
   const app = document.getElementById('app4');
@@ -18048,7 +18052,7 @@ function mvsDeleteItem(item) {
     const u = document.createElement('div');
     u.className = 'swipe-under';
     u.style.cssText = 'left:' + card.offsetLeft + 'px;top:' + card.offsetTop + 'px;width:' + card.offsetWidth + 'px;height:' + card.offsetHeight + 'px;';
-    u.innerHTML = '<span class="su-l">✓ Готово</span><span class="su-r">Удалить 🗑</span><span class="su-d">⏳ Ждёт</span>';
+    u.innerHTML = '<span class="su-l">⏳ Ждёт</span><span class="su-r">✓ Готово</span><span class="su-d">Удалить 🗑</span><span class="su-u">📵 НДЗ</span>';
     par.insertBefore(u, card);
     s.under = u; s.par = par;
     card.classList.add('swiping');
@@ -18070,7 +18074,8 @@ function mvsDeleteItem(item) {
     if (st.mode === null) {
       if (st.hold) {
         if (dy > 8 && dy > Math.abs(dx)) { st.mode = 'd'; makeUnder(st); }
-        else if (dy < -12 || Math.abs(dx) > 14) { clearTimeout(st.timer); st.card.classList.remove('holding'); st.hold = false; st.mode = 'v'; }
+        else if (dy < -8 && -dy > Math.abs(dx)) { st.mode = 'u'; makeUnder(st); }
+        else if (Math.abs(dx) > 14) { clearTimeout(st.timer); st.card.classList.remove('holding'); st.hold = false; st.mode = 'v'; }
         if (st.hold && e.cancelable) e.preventDefault();   // после удержания список не прокручиваем
       } else {
         if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
@@ -18079,14 +18084,15 @@ function mvsDeleteItem(item) {
         if (st.mode === 'h') makeUnder(st);
       }
     }
-    if (st.mode === 'd') {
+    if (st.mode === 'd' || st.mode === 'u') {
       if (e.cancelable) e.preventDefault();
-      st.dy = Math.max(0, dy);
-      const shift = Math.min(st.dy * 0.8, 150);
+      const sign = st.mode === 'd' ? 1 : -1;
+      st.dy = Math.max(0, dy * sign);
+      const shift = Math.min(st.dy * 0.8, 150) * sign;
       st.card.style.setProperty('transition', 'none', 'important');
       st.card.style.setProperty('transform', 'translate3d(0,' + shift + 'px,0)', 'important');
       if (st.under) {
-        st.under.classList.add('down'); st.under.classList.remove('left', 'right');
+        st.under.classList.toggle('down', st.mode === 'd'); st.under.classList.toggle('up', st.mode === 'u'); st.under.classList.remove('left', 'right');
         const armed = st.dy > TH_DOWN;
         st.under.classList.toggle('armed', armed);
         if (armed && !st.armed) vibro(12);
@@ -18099,7 +18105,7 @@ function mvsDeleteItem(item) {
     st.card.style.setProperty('transition', 'none', 'important');   // перебиваем глобальное «transform:none !important»
     st.card.style.setProperty('transform', 'translate3d(' + dx + 'px,0,0)', 'important');
     if (st.under) {
-      st.under.classList.remove('down');
+      st.under.classList.remove('down', 'up');
       st.under.classList.toggle('right', dx > 0);
       st.under.classList.toggle('left', dx < 0);
       const armed = Math.abs(dx) > TH;
@@ -18117,16 +18123,21 @@ function mvsDeleteItem(item) {
       window._swipeAt = Date.now();
       return;
     }
-    if (s.mode === 'd') {
+    if (s.mode === 'd' || s.mode === 'u') {
       if (e.stopPropagation) e.stopPropagation();
       window._swipeAt = Date.now();
       const commit = s.dy > TH_DOWN;
       cleanup(s, true);
       if (!commit) return;
-      if (s.item.status === 'wait') { showToast('⏳ Уже в ожидании'); return; }
+      if (s.mode === 'd') {                              // удержать + вниз — удалить (с кнопкой «Вернуть»)
+        vibro(25);
+        mvsDeleteItem(s.item);
+        return;
+      }
+      if (s.item.status === 'ndz') { showToast('📵 Уже стоит НДЗ'); return; }   // удержать + вверх — НДЗ
       vibro(20);
-      mvsSetStatus(s.item, 'wait');
-      showSuccessNotification('Встреча в ожидании', 'wait');
+      mvsSetStatus(s.item, 'ndz');
+      showSuccessNotification('НДЗ', 'ndz');
       return;
     }
     if (s.mode !== 'h') return;
@@ -18138,13 +18149,16 @@ function mvsDeleteItem(item) {
     if (!commit) return;
     const item = s.item;
     if (s.dx > 0) {
+      // свайп вправо — «Ждёт»
+      if (item.status === 'wait') { showToast('⏳ Уже в ожидании'); return; }
+      vibro(20);
+      mvsSetStatus(item, 'wait');
+      showSuccessNotification('Встреча в ожидании', 'wait');
+    } else {
+      // свайп влево — «Готово»
       if (item.status === 'done') { showToast('✓ Встреча уже проведена'); return; }
       vibro(20);
       quickFinishMeeting(item);
-    } else {
-      // свайп влево — удалить активность целиком (с возможностью вернуть)
-      vibro(25);
-      mvsDeleteItem(item);
     }
   };
   app.addEventListener('touchend', end, { capture: true });
@@ -18228,6 +18242,10 @@ function showSoldSheet(item) {
 
 // ── Мини-презентация «Что нового» ──
 const RELEASES = [
+  { build: '2026-12-05-A', date: '5 декабря', title: 'Заметки и новые свайпы', slides: [
+    { tag: 'new', icon: '💾', title: 'Заметки по клиенту — 30 дней', text: 'Заметка из карточки запоминается по адресу и квартире. Когда этого клиента назначат снова, под полем заметки появится плашка с сохранённым текстом — «Подставить» вставит этаж, код домофона и остальное. Новые записи дописываются с датой, срок хранения продлевается при каждом использовании.' },
+    { tag: 'imp', icon: '👆', title: 'Новые свайпы короткой карточки', text: 'Свайп вправо — «Ждёт», влево — «Готово». Если зажать карточку (телефон завибрирует): потянуть вверх — «НДЗ», вниз — «Удалить» (с кнопкой «Вернуть»).' },
+    { tag: 'imp', icon: '💳', title: 'Терминал — 0,25 УП', text: 'За встречу «Терминал» теперь считается 0,25 УП. Прошлые дни не пересчитываются.' } ] },
   { build: '2026-11-27-V', date: '27 ноября', title: 'Проще и плавнее', slides: [
     { tag: 'imp', icon: '🧹', title: 'Помощник убран', text: 'Встроенный помощник (МВС АГЕНТ) удалён полностью — приложение стало проще.' },
     { tag: 'fix', icon: '📍', title: 'Координаты без мерцания', text: 'При добавлении координат и выборе адреса из подсказки карта больше не перерисовывается на фоне. Предупреждение «Нет на карте» исчезает сразу.' } ] },
