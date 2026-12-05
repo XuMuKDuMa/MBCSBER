@@ -76,7 +76,7 @@
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>МВС отчёты</title>
-<meta name="app-build" content="2026-12-05-A">
+<meta name="app-build" content="2026-12-05-B">
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#101820">
 <!-- Подключение DaData для подсказок адресов (локально) -->
@@ -6929,7 +6929,7 @@ body.dark #termInfoModal .ti-title{color:#c39bd3}
 </div>
 
     <div class="screen" id="screen2">
-      <div class="r2-header" style="display:none">
+      <div class="r2-header" style="display:none !important">
         <div class="r2-header-left"><div style="display:none"><h1>📊 МВС</h1><div class="date" id="todayDate2"></div></div></div>
         <div class="r2-header-right">
           <button class="menu-btn" id="menuBtn2">⋮</button>
@@ -18349,7 +18349,7 @@ function showSoldSheet(item) {
 
 // ── Мини-презентация «Что нового» ──
 const RELEASES = [
-  { build: '2026-12-05-A', date: '5 декабря', title: 'Заметки и новые свайпы', slides: [
+  { build: '2026-12-05-B', date: '5 декабря', title: 'Заметки и новые свайпы', slides: [
     { tag: 'new', icon: '💾', title: 'Заметки по клиенту — 30 дней', text: 'Заметка из карточки запоминается по адресу и квартире. Когда этого клиента назначат снова, под полем заметки появится плашка с сохранённым текстом — «Подставить» вставит этаж, код домофона и остальное. Новые записи дописываются с датой, срок хранения продлевается при каждом использовании.' },
     { tag: 'imp', icon: '👆', title: 'Новые свайпы короткой карточки', text: 'Свайп вправо — «Ждёт», влево — «Готово». Если зажать карточку (телефон завибрирует): потянуть вверх — «НДЗ», вниз — «Удалить» (с кнопкой «Вернуть»).' },
     { tag: 'new', icon: '🕒', title: 'Разбивка по слотам', text: 'Нажми «Всего» — под плашкой раскроется список слотов: сколько встреч в каждом и сколько проведено, ждёт, НДЗ и перенесено. Ещё раз — свернуть.' },
