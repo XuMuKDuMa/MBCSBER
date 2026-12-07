@@ -76,7 +76,7 @@
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>МВС отчёты</title>
-<meta name="app-build" content="2026-12-05-C">
+<meta name="app-build" content="2026-12-05-D">
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#101820">
 <!-- Подключение DaData для подсказок адресов (локально) -->
@@ -8875,7 +8875,7 @@ const mvsClientNotes = (function () {
       '.route-phone-wrap{display:flex;align-items:center;gap:8px;margin-top:6px}' +
       '.route-phone-wrap .rp-ico{flex:0 0 auto;width:34px;height:38px;display:flex;align-items:center;justify-content:center;opacity:.8}' +
       '.route-phone-wrap .rp-ico svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}' +
-      '.route-phone-input{flex:1;min-width:0;height:38px;box-sizing:border-box;border-radius:10px;border:1px solid rgba(120,135,150,.45);background:rgba(120,135,150,.12);color:inherit;font:inherit;font-size:15px;font-weight:700;letter-spacing:3px;padding:0 12px}' +
+      '.route-phone-wrap .rp-mask{flex:0 0 auto;font-size:15px;font-weight:700;letter-spacing:1px;opacity:.75;white-space:nowrap;margin-right:-4px}.route-phone-input{flex:0 0 96px;min-width:0;text-align:center;height:38px;box-sizing:border-box;border-radius:10px;border:1px solid rgba(120,135,150,.45);background:rgba(120,135,150,.12);color:inherit;font:inherit;font-size:15px;font-weight:700;letter-spacing:3px;padding:0 12px}' +
       '.route-phone-input::placeholder{letter-spacing:0;font-weight:400;opacity:.55;font-size:13px}' +
       '.route-card.collapsed .route-phone-wrap,.route-card.collapsed .cn-chip{display:none !important}';
     document.head.appendChild(st);
@@ -8890,7 +8890,7 @@ const mvsClientNotes = (function () {
     const inp = document.createElement('input');
     inp.type = 'text'; inp.className = 'route-phone-input';
     inp.setAttribute('inputmode', 'numeric'); inp.setAttribute('pattern', '[0-9]*'); inp.maxLength = 4;
-    inp.placeholder = 'Последние 4 цифры номера'; inp.autocomplete = 'off';
+    inp.placeholder = '0000'; inp.autocomplete = 'off'; inp.title = 'Последние 4 цифры номера';
     inp.value = String(item.phone4 || '');
     ['pointerdown', 'touchstart', 'click', 'keydown'].forEach(t => inp.addEventListener(t, e => e.stopPropagation(), t === 'click' || t === 'keydown' ? false : { passive: true }));
     inp.addEventListener('input', () => {
@@ -8902,7 +8902,8 @@ const mvsClientNotes = (function () {
       else { try { if (card.__cnRefresh) card.__cnRefresh(); } catch (e) {} }
     });
     inp.addEventListener('blur', () => { try { onChange(); } catch (e) {} save(item); try { if (card.__cnRefresh) card.__cnRefresh(); } catch (e) {} });
-    wrap.appendChild(ico); wrap.appendChild(inp);
+    const pre = document.createElement('span'); pre.className = 'rp-mask'; pre.textContent = '+79(•••)•••';
+    wrap.appendChild(ico); wrap.appendChild(pre); wrap.appendChild(inp);
     return wrap;
   }
   function attach(card, item, noteWrap, noteInput, collapsedNote, onApplied, anchor) {
@@ -18411,10 +18412,10 @@ function showSoldSheet(item) {
 
 // ── Мини-презентация «Что нового» ──
 const RELEASES = [
-  { build: '2026-12-05-C', date: '5 декабря', title: 'Заметки и новые свайпы', slides: [
+  { build: '2026-12-05-D', date: '5 декабря', title: 'Заметки и новые свайпы', slides: [
     { tag: 'new', icon: '💾', title: 'Заметки по клиенту — 30 дней', text: 'Заметка из карточки запоминается по адресу и квартире. Когда этого клиента назначат снова, под полем заметки появится плашка с сохранённым текстом — «Подставить» вставит этаж, код домофона и остальное. Новые записи дописываются с датой, срок хранения продлевается при каждом использовании.' },
     { tag: 'imp', icon: '👆', title: 'Новые свайпы короткой карточки', text: 'Свайп вправо — «Ждёт», влево — «Готово». Если зажать карточку (телефон завибрирует): потянуть вверх — «НДЗ», вниз — «Удалить» (с кнопкой «Вернуть»).' },
-    { tag: 'new', icon: '📞', title: 'Телефон: 4 цифры и заметка по номеру', text: 'В большой карточке под заметкой появилось поле с трубкой — вводишь последние 4 цифры номера клиента. Заметки теперь запоминаются и по номеру: введёшь цифры — приложение сразу напишет «По номеру ••1234 есть заметка» и предложит её подставить.' },
+    { tag: 'new', icon: '📞', title: 'Телефон: 4 цифры и заметка по номеру', text: 'В большой карточке под заметкой появилась трубка и маска +79(•••)••• — после неё вводишь последние 4 цифры номера клиента. Заметки теперь запоминаются и по номеру: введёшь цифры — приложение сразу напишет «По номеру ••1234 есть заметка» и предложит её подставить.' },
     { tag: 'new', icon: '🕒', title: 'Разбивка по слотам', text: 'Нажми «Всего» — под плашкой раскроется список слотов: сколько встреч в каждом и сколько проведено, ждёт, НДЗ и перенесено. Ещё раз — свернуть.' },
     { tag: 'new', icon: '📊', title: 'Плашка статусов: фильтр и прогресс', text: 'Нажми «Ждут», «Пров.», «НДЗ», «ПР/ОТ» или «Не в слот» — ниже останутся только такие встречи. Повторное нажатие или «Всего» сбрасывает фильтр. Под цифрами — полоска прогресса дня.' },
     { tag: 'imp', icon: '🧹', title: 'В «МВС» убрана верхняя шапка', text: 'Фиолетовая шапка сверху с кнопкой ⋮ убрана — экран начинается сразу с карточки «Сотрудник».' },
