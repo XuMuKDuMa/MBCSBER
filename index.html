@@ -76,7 +76,7 @@
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>МВС отчёты</title>
-<meta name="app-build" content="2026-12-05-D">
+<meta name="app-build" content="2026-12-05-E">
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#101820">
 <!-- Подключение DaData для подсказок адресов (локально) -->
@@ -8872,10 +8872,10 @@ const mvsClientNotes = (function () {
       '.cn-chip .cn-h{font-weight:800;margin-bottom:2px}.cn-chip .cn-row{display:flex;gap:6px;align-items:flex-start;margin-top:3px}' +
       '.cn-chip .cn-t{flex:1;word-break:break-word}.cn-chip button{border:0;border-radius:8px;padding:4px 8px;font:inherit;font-weight:700;background:#f39c12;color:#fff;cursor:pointer}' +
       '.cn-chip button.cn-x{background:transparent;color:inherit;opacity:.7;padding:4px 6px}.cn-chip button.cn-more{background:transparent;color:inherit;text-decoration:underline;padding:2px 0;margin-top:2px}' +
-      '.route-phone-wrap{display:flex;align-items:center;gap:8px;margin-top:6px}' +
-      '.route-phone-wrap .rp-ico{flex:0 0 auto;width:34px;height:38px;display:flex;align-items:center;justify-content:center;opacity:.8}' +
-      '.route-phone-wrap .rp-ico svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}' +
-      '.route-phone-wrap .rp-mask{flex:0 0 auto;font-size:15px;font-weight:700;letter-spacing:1px;opacity:.75;white-space:nowrap;margin-right:-4px}.route-phone-input{flex:0 0 96px;min-width:0;text-align:center;height:38px;box-sizing:border-box;border-radius:10px;border:1px solid rgba(120,135,150,.45);background:rgba(120,135,150,.12);color:inherit;font:inherit;font-size:15px;font-weight:700;letter-spacing:3px;padding:0 12px}' +
+      '.route-phone-wrap{display:flex;align-items:center;gap:5px;margin-top:6px;width:100%;max-width:100%;box-sizing:border-box;overflow:hidden}' +
+      '.route-phone-wrap .rp-ico{flex:0 0 auto;width:22px;height:38px;display:flex;align-items:center;justify-content:center;opacity:.8}' +
+      '.route-phone-wrap .rp-ico svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}' +
+      '.route-phone-wrap .rp-mask{flex:0 1 auto;min-width:0;font-size:14px;font-weight:700;opacity:.75;white-space:nowrap;overflow:hidden}.route-phone-input{flex:1 1 64px;min-width:56px;width:0;text-align:center;height:38px;box-sizing:border-box;border-radius:10px;border:1px solid rgba(120,135,150,.45);background:rgba(120,135,150,.12);color:inherit;font:inherit;font-size:15px;font-weight:700;letter-spacing:2px;padding:0 6px}' +
       '.route-phone-input::placeholder{letter-spacing:0;font-weight:400;opacity:.55;font-size:13px}' +
       '.route-card.collapsed .route-phone-wrap,.route-card.collapsed .cn-chip{display:none !important}';
     document.head.appendChild(st);
@@ -8902,7 +8902,7 @@ const mvsClientNotes = (function () {
       else { try { if (card.__cnRefresh) card.__cnRefresh(); } catch (e) {} }
     });
     inp.addEventListener('blur', () => { try { onChange(); } catch (e) {} save(item); try { if (card.__cnRefresh) card.__cnRefresh(); } catch (e) {} });
-    const pre = document.createElement('span'); pre.className = 'rp-mask'; pre.textContent = '+79(•••)•••';
+    const pre = document.createElement('span'); pre.className = 'rp-mask'; pre.textContent = '+7(9••)•••';
     wrap.appendChild(ico); wrap.appendChild(pre); wrap.appendChild(inp);
     return wrap;
   }
@@ -18412,10 +18412,10 @@ function showSoldSheet(item) {
 
 // ── Мини-презентация «Что нового» ──
 const RELEASES = [
-  { build: '2026-12-05-D', date: '5 декабря', title: 'Заметки и новые свайпы', slides: [
+  { build: '2026-12-05-E', date: '5 декабря', title: 'Заметки и новые свайпы', slides: [
     { tag: 'new', icon: '💾', title: 'Заметки по клиенту — 30 дней', text: 'Заметка из карточки запоминается по адресу и квартире. Когда этого клиента назначат снова, под полем заметки появится плашка с сохранённым текстом — «Подставить» вставит этаж, код домофона и остальное. Новые записи дописываются с датой, срок хранения продлевается при каждом использовании.' },
     { tag: 'imp', icon: '👆', title: 'Новые свайпы короткой карточки', text: 'Свайп вправо — «Ждёт», влево — «Готово». Если зажать карточку (телефон завибрирует): потянуть вверх — «НДЗ», вниз — «Удалить» (с кнопкой «Вернуть»).' },
-    { tag: 'new', icon: '📞', title: 'Телефон: 4 цифры и заметка по номеру', text: 'В большой карточке под заметкой появилась трубка и маска +79(•••)••• — после неё вводишь последние 4 цифры номера клиента. Заметки теперь запоминаются и по номеру: введёшь цифры — приложение сразу напишет «По номеру ••1234 есть заметка» и предложит её подставить.' },
+    { tag: 'new', icon: '📞', title: 'Телефон: 4 цифры и заметка по номеру', text: 'В большой карточке под заметкой появилась трубка и маска +7(9••)••• — после неё вводишь последние 4 цифры номера клиента. Заметки теперь запоминаются и по номеру: введёшь цифры — приложение сразу напишет «По номеру ••1234 есть заметка» и предложит её подставить.' },
     { tag: 'new', icon: '🕒', title: 'Разбивка по слотам', text: 'Нажми «Всего» — под плашкой раскроется список слотов: сколько встреч в каждом и сколько проведено, ждёт, НДЗ и перенесено. Ещё раз — свернуть.' },
     { tag: 'new', icon: '📊', title: 'Плашка статусов: фильтр и прогресс', text: 'Нажми «Ждут», «Пров.», «НДЗ», «ПР/ОТ» или «Не в слот» — ниже останутся только такие встречи. Повторное нажатие или «Всего» сбрасывает фильтр. Под цифрами — полоска прогресса дня.' },
     { tag: 'imp', icon: '🧹', title: 'В «МВС» убрана верхняя шапка', text: 'Фиолетовая шапка сверху с кнопкой ⋮ убрана — экран начинается сразу с карточки «Сотрудник».' },
