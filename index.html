@@ -76,7 +76,7 @@
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>МВС отчёты</title>
-<meta name="app-build" content="2026-12-05-E">
+<meta name="app-build" content="2026-12-05-G">
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#101820">
 <!-- Подключение DaData для подсказок адресов (локально) -->
@@ -954,9 +954,10 @@ body.dark .btn-expand-fd:active {
   cursor: pointer;
   border-radius: 18px;
   will-change: transform, opacity;
-  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.15s;
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.15s, bottom 0.34s cubic-bezier(.22,.8,.25,1);
   -webkit-tap-highlight-color: transparent;
 }
+body.nav-scrolled .r1-totals { bottom: calc(14px + env(safe-area-inset-bottom, 0)); }
 .r1-totals:active {
   transform: scale(0.98);
   background: rgba(255, 255, 255, 0.85);
@@ -3292,6 +3293,12 @@ body.dark #screen4 .slot-btn.active[data-slot-id="t16_18"] .slot-summary-main {
     will-change: transform, opacity;
   }
   body.kbd-open .bottom-bar {
+    transform: translate3d(0, calc(100% + 24px), 0);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+  body.nav-scrolled .bottom-bar {
     transform: translate3d(0, calc(100% + 24px), 0);
     opacity: 0;
     visibility: hidden;
@@ -8854,6 +8861,17 @@ const mvsClientNotes = (function () {
           else map.set(x.t, { ts: x.ts, t: x.t, src: new Set([src]) });
         });
       });
+      // заметки по этому же дому, но другим квартирам (код домофона, подъезд и т.п. часто общие)
+      const ak = keys.find(x => x.src === 'a');
+      if (ak) {
+        const pref = ak.k.split('|')[0] + '|';
+        const extra = [];
+        Object.keys(d).forEach(k => {
+          if (k === ak.k || k.indexOf(pref) !== 0) return;
+          d[k].e.forEach(x => { if (!map.has(x.t)) extra.push(x); });
+        });
+        extra.sort((a, b) => b.ts - a.ts).slice(0, 3).forEach(x => { if (!map.has(x.t)) map.set(x.t, { ts: x.ts, t: x.t, src: new Set(['b']) }); });
+      }
       if (!map.size) return null;
       return { entries: Array.from(map.values()).sort((a, b) => a.ts - b.ts), keys };
     } catch (e) { return null; }
@@ -8898,7 +8916,8 @@ const mvsClientNotes = (function () {
       if (v !== inp.value) inp.value = v;
       item.phone4 = v;
       try { onChange(); } catch (e) {}
-      if (v.length === 4) { save(item); try { if (card.__cnRefresh) card.__cnRefresh(); } catch (e) {} }
+      if (v.length === 4) { save(item); try { if (card.__cnRefresh) card.__cnRefresh(); } catch (e) {}
+        setTimeout(() => { try { if (card.__cnChip && card.__cnChip.style.display !== 'none') card.__cnChip.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {} }, 60); }
       else { try { if (card.__cnRefresh) card.__cnRefresh(); } catch (e) {} }
     });
     inp.addEventListener('blur', () => { try { onChange(); } catch (e) {} save(item); try { if (card.__cnRefresh) card.__cnRefresh(); } catch (e) {} });
@@ -8934,13 +8953,14 @@ const mvsClientNotes = (function () {
       chip.innerHTML = '';
       const h = document.createElement('div'); h.className = 'cn-h';
       const byPhone = list.some(x => x.src.has('p'));
-      h.textContent = byPhone ? '📞 По номеру ••' + String(item.phone4) + ' есть заметка' : '💾 Заметка по этому клиенту';
+      const hasOwn = list.some(x => x.src.has('a'));
+      h.textContent = byPhone ? '📞 По номеру ••' + String(item.phone4) + ' есть заметка' : (hasOwn ? '💾 По этому адресу есть заметка' : '🏢 По этому дому есть заметки (другие квартиры)');
       chip.appendChild(h);
       const shown = expanded ? list : list.slice(0, 1);
       shown.forEach(x => {
         const row = document.createElement('div'); row.className = 'cn-row';
         const t = document.createElement('div'); t.className = 'cn-t';
-        const tag = (x.src.has('p') ? '📞' : '') + (x.src.has('a') ? '🏠' : '');
+        const tag = (x.src.has('p') ? '📞' : '') + (x.src.has('a') ? '🏠' : '') + (x.src.has('b') ? '🏢' : '');
         t.textContent = tag + ' ' + dayStr(x.ts) + ': ' + x.t;
         const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Подставить';
         b.addEventListener('click', e => { e.stopPropagation(); apply(x.t); });
@@ -8962,6 +8982,7 @@ const mvsClientNotes = (function () {
     let idle = null;
     noteInput.addEventListener('input', () => { clearTimeout(idle); idle = setTimeout(() => { save(item); render(); }, 2500); });
     ['blur', 'change'].forEach(t => noteInput.addEventListener(t, () => { clearTimeout(idle); save(item); render(); }));
+    card.__cnChip = chip;
     card.__cnRefresh = render;
     card.__cnSave = () => { save(item); render(); };
     render();
@@ -16037,14 +16058,8 @@ setInterval(checkReminder, 60 * 1000);
           return;
         }
 
-        // скролл вниз → плавно уезжает
-        if (dy > 10) {
-          hideTotalsSmooth();
-        }
-        // скролл вверх → плавно выезжает
-        else if (dy < -10) {
-          showTotalsSmooth();
-        }
+        // плашка итогов больше не прячется при скролле — уезжает только нижняя панель
+        if (_r1TotalsHidden) showTotalsSmooth();
 
         lastScrollY[1] = y;
       }
@@ -18075,6 +18090,33 @@ function refreshCardDrawer() {
 // ═══════════════════════════════════════════════
 //  Проверка обновлений приложения + уведомления
 // ═══════════════════════════════════════════════
+// ─── Нижняя панель прячется при прокрутке вниз и возвращается при прокрутке вверх ───
+(function () {
+  const last = new WeakMap();
+  let acc = 0, lastTarget = null;
+  document.addEventListener('scroll', function (e) {
+    try {
+      let t = e.target;
+      if (t === document) t = document.scrollingElement || document.documentElement;
+      if (!t || t.nodeType !== 1) return;
+      if (t.tagName === 'TEXTAREA' || t.tagName === 'INPUT') return;
+      if (t.scrollHeight - t.clientHeight < 60) return;            // почти не прокручивается — игнор
+      const top = t.scrollTop, prev = last.has(t) ? last.get(t) : top;
+      last.set(t, top);
+      if (t !== lastTarget) { lastTarget = t; acc = 0; }
+      const d = top - prev;
+      if (top < 24) { document.body.classList.remove('nav-scrolled'); acc = 0; return; }
+      acc = (acc * d >= 0) ? acc + d : d;                          // копим путь в одном направлении
+      if (acc > 14) document.body.classList.add('nav-scrolled');
+      else if (acc < -10) document.body.classList.remove('nav-scrolled');
+    } catch (err) {}
+  }, { passive: true, capture: true });
+  // при переключении вкладок панель всегда возвращается
+  document.addEventListener('click', function (e) {
+    try { if (e.target.closest && e.target.closest('.bb-item')) document.body.classList.remove('nav-scrolled'); } catch (err) {}
+  }, true);
+})();
+
 const APP_BUILD = (document.querySelector('meta[name="app-build"]') || {}).content || '';
 function sysNotify(title, body) {
   try { if ('Notification' in window && Notification.permission === 'granted') new Notification(title, { body, tag: 'mvs-update' }); } catch (e) {}
@@ -18412,9 +18454,11 @@ function showSoldSheet(item) {
 
 // ── Мини-презентация «Что нового» ──
 const RELEASES = [
-  { build: '2026-12-05-E', date: '5 декабря', title: 'Заметки и новые свайпы', slides: [
+  { build: '2026-12-05-G', date: '5 декабря', title: 'Заметки и новые свайпы', slides: [
     { tag: 'new', icon: '💾', title: 'Заметки по клиенту — 30 дней', text: 'Заметка из карточки запоминается по адресу и квартире. Когда этого клиента назначат снова, под полем заметки появится плашка с сохранённым текстом — «Подставить» вставит этаж, код домофона и остальное. Новые записи дописываются с датой, срок хранения продлевается при каждом использовании.' },
     { tag: 'imp', icon: '👆', title: 'Новые свайпы короткой карточки', text: 'Свайп вправо — «Ждёт», влево — «Готово». Если зажать карточку (телефон завибрирует): потянуть вверх — «НДЗ», вниз — «Удалить» (с кнопкой «Вернуть»).' },
+    { tag: 'new', icon: '⬇️', title: 'Нижняя панель прячется при прокрутке', text: 'Листаешь список вниз — нижняя панель уезжает и освобождает место, потянул вверх или нажал на вкладку — возвращается. Плашка с данными за день в «Сегодня» остаётся на экране и опускается вниз.' },
+    { tag: 'new', icon: '🏢', title: 'Заметки по дому', text: 'Если по точному адресу и квартире заметки нет, но по этому дому есть заметки других квартир (код домофона, подъезд), приложение покажет их с пометкой 🏢.' },
     { tag: 'new', icon: '📞', title: 'Телефон: 4 цифры и заметка по номеру', text: 'В большой карточке под заметкой появилась трубка и маска +7(9••)••• — после неё вводишь последние 4 цифры номера клиента. Заметки теперь запоминаются и по номеру: введёшь цифры — приложение сразу напишет «По номеру ••1234 есть заметка» и предложит её подставить.' },
     { tag: 'new', icon: '🕒', title: 'Разбивка по слотам', text: 'Нажми «Всего» — под плашкой раскроется список слотов: сколько встреч в каждом и сколько проведено, ждёт, НДЗ и перенесено. Ещё раз — свернуть.' },
     { tag: 'new', icon: '📊', title: 'Плашка статусов: фильтр и прогресс', text: 'Нажми «Ждут», «Пров.», «НДЗ», «ПР/ОТ» или «Не в слот» — ниже останутся только такие встречи. Повторное нажатие или «Всего» сбрасывает фильтр. Под цифрами — полоска прогресса дня.' },
