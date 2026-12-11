@@ -76,7 +76,7 @@
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>МВС отчёты</title>
-<meta name="app-build" content="2026-12-05-G">
+<meta name="app-build" content="2026-12-05-I">
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#101820">
 <!-- Подключение DaData для подсказок адресов (локально) -->
@@ -8839,9 +8839,11 @@ const mvsClientNotes = (function () {
         const rec = d[k] || (d[k] = { last: now, e: [] });
         const latest = rec.e[rec.e.length - 1];
         const today = new Date(now).toDateString();
-        if (latest && latest.t === text) { /* без изменений */ }
-        else if (latest && new Date(latest.ts).toDateString() === today) { latest.t = text; latest.ts = now; }
-        else rec.e.push({ ts: now, t: text });
+        const ph = String(item.phone4 || '').replace(/\D/g, '');
+        const p4 = ph.length === 4 ? ph : '';
+        if (latest && latest.t === text) { if (p4 && !latest.p) latest.p = p4; }
+        else if (latest && new Date(latest.ts).toDateString() === today) { latest.t = text; latest.ts = now; if (p4) latest.p = p4; }
+        else rec.e.push(p4 ? { ts: now, t: text, p: p4 } : { ts: now, t: text });
         if (rec.e.length > MAX_ENTRIES) rec.e = rec.e.slice(-MAX_ENTRIES);
         rec.last = now;
       });
@@ -8857,8 +8859,8 @@ const mvsClientNotes = (function () {
         const rec = d[k]; if (!rec) return;
         rec.e.forEach(x => {
           const cur = map.get(x.t);
-          if (cur) { cur.src.add(src); if (x.ts > cur.ts) cur.ts = x.ts; }
-          else map.set(x.t, { ts: x.ts, t: x.t, src: new Set([src]) });
+          if (cur) { cur.src.add(src); if (x.ts > cur.ts) cur.ts = x.ts; if (x.p && !cur.p) cur.p = x.p; }
+          else map.set(x.t, { ts: x.ts, t: x.t, p: x.p || '', src: new Set([src]) });
         });
       });
       // заметки по этому же дому, но другим квартирам (код домофона, подъезд и т.п. часто общие)
@@ -8870,7 +8872,7 @@ const mvsClientNotes = (function () {
           if (k === ak.k || k.indexOf(pref) !== 0) return;
           d[k].e.forEach(x => { if (!map.has(x.t)) extra.push(x); });
         });
-        extra.sort((a, b) => b.ts - a.ts).slice(0, 3).forEach(x => { if (!map.has(x.t)) map.set(x.t, { ts: x.ts, t: x.t, src: new Set(['b']) }); });
+        extra.sort((a, b) => b.ts - a.ts).slice(0, 3).forEach(x => { if (!map.has(x.t)) map.set(x.t, { ts: x.ts, t: x.t, p: x.p || '', src: new Set(['b']) }); });
       }
       if (!map.size) return null;
       return { entries: Array.from(map.values()).sort((a, b) => a.ts - b.ts), keys };
@@ -8888,7 +8890,7 @@ const mvsClientNotes = (function () {
     st.textContent = '.cn-chip{margin:4px 0 2px;padding:6px 8px;border-radius:10px;background:rgba(243,156,18,.14);border:1px solid rgba(243,156,18,.45);font-size:12px;line-height:1.35;color:#6b4a00}' +
       'body.dark .cn-chip{background:rgba(243,156,18,.16);color:#f5d08a;border-color:rgba(243,156,18,.4)}' +
       '.cn-chip .cn-h{font-weight:800;margin-bottom:2px}.cn-chip .cn-row{display:flex;gap:6px;align-items:flex-start;margin-top:3px}' +
-      '.cn-chip .cn-t{flex:1;word-break:break-word}.cn-chip button{border:0;border-radius:8px;padding:4px 8px;font:inherit;font-weight:700;background:#f39c12;color:#fff;cursor:pointer}' +
+      '.cn-chip .cn-t{flex:1;word-break:break-word}.cn-chip .cn-ph{white-space:nowrap}.cn-chip button{border:0;border-radius:8px;padding:4px 8px;font:inherit;font-weight:700;background:#f39c12;color:#fff;cursor:pointer}' +
       '.cn-chip button.cn-x{background:transparent;color:inherit;opacity:.7;padding:4px 6px}.cn-chip button.cn-more{background:transparent;color:inherit;text-decoration:underline;padding:2px 0;margin-top:2px}' +
       '.route-phone-wrap{display:flex;align-items:center;gap:5px;margin-top:6px;width:100%;max-width:100%;box-sizing:border-box;overflow:hidden}' +
       '.route-phone-wrap .rp-ico{flex:0 0 auto;width:22px;height:38px;display:flex;align-items:center;justify-content:center;opacity:.8}' +
@@ -8960,8 +8962,10 @@ const mvsClientNotes = (function () {
       shown.forEach(x => {
         const row = document.createElement('div'); row.className = 'cn-row';
         const t = document.createElement('div'); t.className = 'cn-t';
-        const tag = (x.src.has('p') ? '📞' : '') + (x.src.has('a') ? '🏠' : '') + (x.src.has('b') ? '🏢' : '');
-        t.textContent = tag + ' ' + dayStr(x.ts) + ': ' + x.t;
+        const ph = document.createElement('b'); ph.className = 'cn-ph';
+        ph.textContent = x.p ? '📞 ••' + x.p : '📞 номер не указан';
+        t.appendChild(ph);
+        t.appendChild(document.createTextNode(' · ' + dayStr(x.ts) + ': ' + x.t));
         const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Подставить';
         b.addEventListener('click', e => { e.stopPropagation(); apply(x.t); });
         row.appendChild(t); row.appendChild(b);
@@ -9632,9 +9636,10 @@ fields.appendChild(noteWrap);
 let _phoneRow = null;
 try {
   _phoneRow = mvsClientNotes.buildPhoneRow(card, item, () => saveRouteState(routeState));
-  fields.appendChild(_phoneRow);
+  if (noteWrap.parentNode === fields) fields.insertBefore(_phoneRow, noteWrap);   // трубка — между адресом и заметкой
+  else fields.appendChild(_phoneRow);
 } catch (e) {}
-try { mvsClientNotes.attach(card, item, noteWrap, noteInput, collapsedNote, saveNoteValue, _phoneRow); } catch (e) {}
+try { mvsClientNotes.attach(card, item, noteWrap, noteInput, collapsedNote, saveNoteValue); } catch (e) {}
 // ─── Панель записи голоса удалена ───
 topRow.appendChild(fields);
 
@@ -18454,12 +18459,13 @@ function showSoldSheet(item) {
 
 // ── Мини-презентация «Что нового» ──
 const RELEASES = [
-  { build: '2026-12-05-G', date: '5 декабря', title: 'Заметки и новые свайпы', slides: [
+  { build: '2026-12-05-I', date: '5 декабря', title: 'Заметки и новые свайпы', slides: [
     { tag: 'new', icon: '💾', title: 'Заметки по клиенту — 30 дней', text: 'Заметка из карточки запоминается по адресу и квартире. Когда этого клиента назначат снова, под полем заметки появится плашка с сохранённым текстом — «Подставить» вставит этаж, код домофона и остальное. Новые записи дописываются с датой, срок хранения продлевается при каждом использовании.' },
     { tag: 'imp', icon: '👆', title: 'Новые свайпы короткой карточки', text: 'Свайп вправо — «Ждёт», влево — «Готово». Если зажать карточку (телефон завибрирует): потянуть вверх — «НДЗ», вниз — «Удалить» (с кнопкой «Вернуть»).' },
     { tag: 'new', icon: '⬇️', title: 'Нижняя панель прячется при прокрутке', text: 'Листаешь список вниз — нижняя панель уезжает и освобождает место, потянул вверх или нажал на вкладку — возвращается. Плашка с данными за день в «Сегодня» остаётся на экране и опускается вниз.' },
+    { tag: 'new', icon: '🔢', title: 'В заметке видны 4 цифры номера', text: 'В плашке с найденными заметками перед каждой записью написаны последние 4 цифры номера клиента (если они были введены), затем дата и сама заметка, справа — «Подставить». Так по одному адресу видно, какой заметка именно клиент.' },
     { tag: 'new', icon: '🏢', title: 'Заметки по дому', text: 'Если по точному адресу и квартире заметки нет, но по этому дому есть заметки других квартир (код домофона, подъезд), приложение покажет их с пометкой 🏢.' },
-    { tag: 'new', icon: '📞', title: 'Телефон: 4 цифры и заметка по номеру', text: 'В большой карточке под заметкой появилась трубка и маска +7(9••)••• — после неё вводишь последние 4 цифры номера клиента. Заметки теперь запоминаются и по номеру: введёшь цифры — приложение сразу напишет «По номеру ••1234 есть заметка» и предложит её подставить.' },
+    { tag: 'new', icon: '📞', title: 'Телефон: 4 цифры и заметка по номеру', text: 'В большой карточке между адресом и заметкой появилась трубка и маска +7(9••)••• — после неё вводишь последние 4 цифры номера клиента. Заметки теперь запоминаются и по номеру: введёшь цифры — приложение сразу напишет «По номеру ••1234 есть заметка» и предложит её подставить.' },
     { tag: 'new', icon: '🕒', title: 'Разбивка по слотам', text: 'Нажми «Всего» — под плашкой раскроется список слотов: сколько встреч в каждом и сколько проведено, ждёт, НДЗ и перенесено. Ещё раз — свернуть.' },
     { tag: 'new', icon: '📊', title: 'Плашка статусов: фильтр и прогресс', text: 'Нажми «Ждут», «Пров.», «НДЗ», «ПР/ОТ» или «Не в слот» — ниже останутся только такие встречи. Повторное нажатие или «Всего» сбрасывает фильтр. Под цифрами — полоска прогресса дня.' },
     { tag: 'imp', icon: '🧹', title: 'В «МВС» убрана верхняя шапка', text: 'Фиолетовая шапка сверху с кнопкой ⋮ убрана — экран начинается сразу с карточки «Сотрудник».' },
