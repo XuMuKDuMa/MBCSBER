@@ -76,7 +76,7 @@
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>МВС отчёты</title>
-<meta name="app-build" content="2026-12-05-I">
+<meta name="app-build" content="2026-12-05-J">
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#101820">
 <!-- Подключение DaData для подсказок адресов (локально) -->
@@ -2398,6 +2398,12 @@ body.dark .modal-overlay#quickReportModal .quick-modal {
   .route-stat .rs-value { font-size: 17px; font-weight: 800; color: #2c3e50; }
   .route-stat.rs-active { border-color: #2980b9 !important; box-shadow: 0 0 0 2px rgba(41,128,185,.35) !important; }
   .route-stats .rs-progress { grid-column: 1 / -1; }
+  @keyframes rsPulseRing { 0%,100% { opacity: 0; transform: scale(.96); } 50% { opacity: 1; transform: scale(1.03); } }
+  @keyframes rsPulseNum { 0%,100% { transform: scale(1); } 50% { transform: scale(1.18); } }
+  .route-stat.rs-pulse { position: relative; }
+  .route-stat.rs-pulse::after { content: ''; position: absolute; inset: 0; border-radius: 16px; border: 2px solid #3498db; background: rgba(52,152,219,.12); pointer-events: none; animation: rsPulseRing 1.6s ease-in-out infinite; }
+  .route-stat.rs-pulse .rs-value { animation: rsPulseNum 1.6s ease-in-out infinite; }
+  @media (prefers-reduced-motion: reduce) { .route-stat.rs-pulse::after, .route-stat.rs-pulse .rs-value { animation: none; } }
   .rs-bar { display: flex; height: 6px; border-radius: 4px; overflow: hidden; background: #dde3ea; }
   body.dark .rs-bar { background: #2c3a48; }
   .rs-bar i { display: block; height: 100%; transition: width .3s ease; }
@@ -3667,9 +3673,9 @@ body.dark .up-chart-empty { color: #90a4ae; }
 #screen4 #app4 { padding: 0 0 92px; }
 
 #screen4 .route-stats {
-  position: sticky !important;
-  top: 0 !important;
-  z-index: 30 !important;
+  position: relative !important;   /* плашка прокручивается вместе со списком */
+  top: auto !important;
+  z-index: 5 !important;
   grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
   gap: 7px !important;
   padding: 12px 12px 10px !important;
@@ -10326,6 +10332,7 @@ const _flt = window._routeStatFilter || null;
     renderRoute();
   });
 });
+{ const _wc = stats.querySelector('.route-stat.wait'); if (_wc && c.wait > 0) _wc.classList.add('rs-pulse'); }   // «Ждут» пульсирует, пока есть ждущие
 const _allCell = stats.querySelector('.route-stat:not(.wait):not(.done):not(.ndz):not(.perenos):not(.oos)');
 if (_allCell) {
   _allCell.classList.add('clickable');
@@ -18459,10 +18466,11 @@ function showSoldSheet(item) {
 
 // ── Мини-презентация «Что нового» ──
 const RELEASES = [
-  { build: '2026-12-05-I', date: '5 декабря', title: 'Заметки и новые свайпы', slides: [
+  { build: '2026-12-05-J', date: '5 декабря', title: 'Заметки и новые свайпы', slides: [
     { tag: 'new', icon: '💾', title: 'Заметки по клиенту — 30 дней', text: 'Заметка из карточки запоминается по адресу и квартире. Когда этого клиента назначат снова, под полем заметки появится плашка с сохранённым текстом — «Подставить» вставит этаж, код домофона и остальное. Новые записи дописываются с датой, срок хранения продлевается при каждом использовании.' },
     { tag: 'imp', icon: '👆', title: 'Новые свайпы короткой карточки', text: 'Свайп вправо — «Ждёт», влево — «Готово». Если зажать карточку (телефон завибрирует): потянуть вверх — «НДЗ», вниз — «Удалить» (с кнопкой «Вернуть»).' },
     { tag: 'new', icon: '⬇️', title: 'Нижняя панель прячется при прокрутке', text: 'Листаешь список вниз — нижняя панель уезжает и освобождает место, потянул вверх или нажал на вкладку — возвращается. Плашка с данными за день в «Сегодня» остаётся на экране и опускается вниз.' },
+    { tag: 'new', icon: '💓', title: 'Плашка статусов в «Активностях»', text: 'Плашка теперь прокручивается вместе со списком и не залипает сверху. Пока есть ждущие встречи, ячейка «Ждут» мягко пульсирует.' },
     { tag: 'new', icon: '🔢', title: 'В заметке видны 4 цифры номера', text: 'В плашке с найденными заметками перед каждой записью написаны последние 4 цифры номера клиента (если они были введены), затем дата и сама заметка, справа — «Подставить». Так по одному адресу видно, какой заметка именно клиент.' },
     { tag: 'new', icon: '🏢', title: 'Заметки по дому', text: 'Если по точному адресу и квартире заметки нет, но по этому дому есть заметки других квартир (код домофона, подъезд), приложение покажет их с пометкой 🏢.' },
     { tag: 'new', icon: '📞', title: 'Телефон: 4 цифры и заметка по номеру', text: 'В большой карточке между адресом и заметкой появилась трубка и маска +7(9••)••• — после неё вводишь последние 4 цифры номера клиента. Заметки теперь запоминаются и по номеру: введёшь цифры — приложение сразу напишет «По номеру ••1234 есть заметка» и предложит её подставить.' },
