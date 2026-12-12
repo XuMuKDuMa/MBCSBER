@@ -76,7 +76,7 @@
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>МВС отчёты</title>
-<meta name="app-build" content="2026-12-05-J">
+<meta name="app-build" content="2026-12-05-K">
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#101820">
 <!-- Подключение DaData для подсказок адресов (локально) -->
@@ -3672,6 +3672,11 @@ body.dark .up-chart-empty { color: #90a4ae; }
 }
 #screen4 #app4 { padding: 0 0 92px; }
 
+#screen4 .route-stats { transition: transform .55s cubic-bezier(.22,.9,.3,1); transform-origin: 50% 0; will-change: transform; }
+#screen4 .route-stats.rs-hero { transform: translateY(12px) scale(1.06); }
+#screen4 .route-stats .rs-value { transition: font-size .45s cubic-bezier(.22,.9,.3,1); }
+#screen4 .route-stats.rs-hero .rs-value { font-size: 24px !important; }
+@media (prefers-reduced-motion: reduce) { #screen4 .route-stats, #screen4 .route-stats .rs-value { transition: none; } }
 #screen4 .route-stats {
   position: relative !important;   /* плашка прокручивается вместе со списком */
   top: auto !important;
@@ -7848,7 +7853,18 @@ if (n === 2) {
   }
 if (n === 3) renderTotals3();
 if (n === 4) {
+  window._statsHero = false;
   renderRoute();
+  // ─── Плашка активностей: при входе чуть увеличивается и приспускается, при скролле возвращается ───
+  { const _s4 = document.getElementById('screen4');
+    if (!_s4 || _s4.scrollTop < 10) {
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        window._statsHero = true;
+        const st = document.querySelector('#screen4 .route-stats');
+        if (st) st.classList.add('rs-hero');
+      }));
+    }
+  }
 
   // ─── Выезд цитаты при входе на вкладку ───
   setTimeout(() => {
@@ -10368,6 +10384,7 @@ if (c.total > 0) {
     stats.appendChild(bd);
   }
 }
+if (window._statsHero) stats.classList.add('rs-hero');   // плашка остаётся увеличенной, пока не начали листать
 frag.appendChild(stats);
 const voiceBatchBtn = document.createElement('button');
 voiceBatchBtn.type = 'button';
@@ -16058,6 +16075,13 @@ setInterval(checkReminder, 60 * 1000);
         }
       }
 
+      // ─── Плашка активностей возвращается к обычному размеру при скролле ───
+      if (n === '4' && window._statsHero && y > 10) {
+        window._statsHero = false;
+        const st = document.querySelector('#screen4 .route-stats');
+        if (st) st.classList.remove('rs-hero');
+      }
+
       // ─── Плашка итогов — только на вкладке 1 ───
       if (n === '1' && r1Totals) {
         const y0 = lastScrollY[1];
@@ -18466,11 +18490,11 @@ function showSoldSheet(item) {
 
 // ── Мини-презентация «Что нового» ──
 const RELEASES = [
-  { build: '2026-12-05-J', date: '5 декабря', title: 'Заметки и новые свайпы', slides: [
+  { build: '2026-12-05-K', date: '5 декабря', title: 'Заметки и новые свайпы', slides: [
     { tag: 'new', icon: '💾', title: 'Заметки по клиенту — 30 дней', text: 'Заметка из карточки запоминается по адресу и квартире. Когда этого клиента назначат снова, под полем заметки появится плашка с сохранённым текстом — «Подставить» вставит этаж, код домофона и остальное. Новые записи дописываются с датой, срок хранения продлевается при каждом использовании.' },
     { tag: 'imp', icon: '👆', title: 'Новые свайпы короткой карточки', text: 'Свайп вправо — «Ждёт», влево — «Готово». Если зажать карточку (телефон завибрирует): потянуть вверх — «НДЗ», вниз — «Удалить» (с кнопкой «Вернуть»).' },
     { tag: 'new', icon: '⬇️', title: 'Нижняя панель прячется при прокрутке', text: 'Листаешь список вниз — нижняя панель уезжает и освобождает место, потянул вверх или нажал на вкладку — возвращается. Плашка с данными за день в «Сегодня» остаётся на экране и опускается вниз.' },
-    { tag: 'new', icon: '💓', title: 'Плашка статусов в «Активностях»', text: 'Плашка теперь прокручивается вместе со списком и не залипает сверху. Пока есть ждущие встречи, ячейка «Ждут» мягко пульсирует.' },
+    { tag: 'new', icon: '💓', title: 'Плашка статусов в «Активностях»', text: 'Плашка прокручивается вместе со списком. При входе в раздел она слегка увеличивается и приспускается, а как только начнёшь листать — плавно возвращается. Пока есть ждущие встречи, ячейка «Ждут» мягко пульсирует.' },
     { tag: 'new', icon: '🔢', title: 'В заметке видны 4 цифры номера', text: 'В плашке с найденными заметками перед каждой записью написаны последние 4 цифры номера клиента (если они были введены), затем дата и сама заметка, справа — «Подставить». Так по одному адресу видно, какой заметка именно клиент.' },
     { tag: 'new', icon: '🏢', title: 'Заметки по дому', text: 'Если по точному адресу и квартире заметки нет, но по этому дому есть заметки других квартир (код домофона, подъезд), приложение покажет их с пометкой 🏢.' },
     { tag: 'new', icon: '📞', title: 'Телефон: 4 цифры и заметка по номеру', text: 'В большой карточке между адресом и заметкой появилась трубка и маска +7(9••)••• — после неё вводишь последние 4 цифры номера клиента. Заметки теперь запоминаются и по номеру: введёшь цифры — приложение сразу напишет «По номеру ••1234 есть заметка» и предложит её подставить.' },
