@@ -76,7 +76,7 @@
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>МВС отчёты</title>
-<meta name="app-build" content="2026-12-05-K">
+<meta name="app-build" content="2026-12-05-M">
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#101820">
 <!-- Подключение DaData для подсказок адресов (локально) -->
@@ -7067,6 +7067,7 @@ body.dark #termInfoModal .ti-title{color:#c39bd3}
 <div class="menu" id="menu3">
   <button id="btnOpenCityModal" style="color:#2980b9;">🏙 Мой город</button>
   <button id="btnDaDataKey" style="color:#2980b9;">🔑 Ключ DaData (подсказки адресов)</button>
+  <button id="btnDayRecap" style="color:#00897b;">🏁 Итог дня (карта и км)</button>
   <button id="btnOpenRoutePoints" style="color:#00897b;">🚗 Начальная и конечная точка</button>
   <button id="btnOpenFuel" style="color:#e67e22;">⛽ Расход бензина</button>
   <button id="btnOpenMaxGroups" style="color:#6c5ce7;">💬 Группы в MAX</button>
@@ -11538,6 +11539,7 @@ btnReport1El.addEventListener('click', async () => {
     await copyText(text);
     showSuccessNotification('Отчёт готов', 'done');
     openReportGroup('evening', text);
+    dayRecapAfterReport();   // «Итог дня»: карта маршрута, км и время в пути
   } catch (e) {
     showToast('❌ Ошибка: ' + e.message);
   } finally {
@@ -12830,6 +12832,189 @@ function kmMonthData(ref) {
   rows.sort((a, b) => a.day - b.day);
   return { rows, total };
 }
+/* ═══════════════════════════════════════════════
+   ИТОГ ДНЯ: карта маршрута, километры и время в пути — после вечернего отчёта
+   ═══════════════════════════════════════════════ */
+let _recapMap = null, _recapBusy = false;
+function recapFmtTime(sec) {
+  const m = Math.round(sec / 60);
+  if (m < 60) return m + ' мин';
+  const h = Math.floor(m / 60), mm = m % 60;
+  return h + ' ч' + (mm ? ' ' + mm + ' мин' : '');
+}
+function recapEsc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+// маршрут по дорогам: расстояние, время, линия для карты
+async function recapRoute(coords) {
+  if (coords.length < 2) return { km: 0, sec: 0, line: coords.slice(), approx: false };
+  try {
+    const ctrl = new AbortController();
+    const to = setTimeout(() => ctrl.abort(), 20000);
+    const path = coords.map(c => c[1].toFixed(6) + ',' + c[0].toFixed(6)).join(';');
+    const r = await fetch('https://router.project-osrm.org/route/v1/driving/' + path + '?overview=full&geometries=geojson', { signal: ctrl.signal });
+    clearTimeout(to);
+    const d = await r.json();
+    if (d && d.code === 'Ok' && d.routes && d.routes[0]) {
+      const rt = d.routes[0];
+      return { km: rt.distance / 1000, sec: rt.duration, line: rt.geometry.coordinates.map(c => [c[1], c[0]]), approx: false };
+    }
+  } catch (e) { console.warn('recap OSRM error:', e); }
+  let sum = 0;
+  for (let i = 1; i < coords.length; i++) sum += kmHaversine(coords[i - 1], coords[i]);
+  return { km: sum * 1.3, sec: (sum * 1.3) / 30 * 3600, line: coords.slice(), approx: true };   // ≈30 км/ч по городу
+}
+async function recapCompute(stopsOverride) {
+  const p = kmLoadPoints();
+  const stops = stopsOverride || kmGatherStops();
+  const pts = [];                       // {label, addr, c}
+  let missing = 0;
+  if (p.start) { const c = await kmGeocode(p.start, true); if (c) pts.push({ label: 'Старт', addr: p.start, c }); else missing++; }
+  let n = 0;
+  for (const addr of stops) {
+    const c = await kmGeocode(addr, false);
+    if (c) {
+      const last = pts[pts.length - 1];
+      if (last && Math.abs(last.c[0] - c[0]) < 1e-5 && Math.abs(last.c[1] - c[1]) < 1e-5) continue;
+      n++; pts.push({ label: String(n), addr, c });
+    } else missing++;
+  }
+  const endAddr = p.sameEnd ? p.start : p.end;
+  if (endAddr) { const c = await kmGeocode(endAddr, true); if (c) pts.push({ label: 'Финиш', addr: endAddr, c }); else missing++; }
+  const route = await recapRoute(pts.map(x => x.c));
+  return { pts, route, stops: stops.length, missing };
+}
+function recapEnsureModal() {
+  let m = document.getElementById('dayRecapModal');
+  if (m) return m;
+  const st = document.createElement('style');
+  st.textContent = '#dayRecapModal{position:fixed;inset:0;z-index:9500;display:none;align-items:flex-end;justify-content:center;background:rgba(10,16,24,.55);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}' +
+    '#dayRecapModal.show{display:flex}' +
+    '#dayRecapModal .dr-sheet{width:100%;max-width:560px;max-height:94vh;overflow:auto;background:#fff;color:#1c2b39;border-radius:22px 22px 0 0;padding:16px 14px calc(16px + env(safe-area-inset-bottom,0px));box-shadow:0 -8px 30px rgba(0,0,0,.35);animation:drUp .4s cubic-bezier(.22,.9,.3,1)}' +
+    'body.dark #dayRecapModal .dr-sheet{background:#17212b;color:#e8eef5}' +
+    '@keyframes drUp{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}' +
+    '#dayRecapModal .dr-title{font-size:20px;font-weight:800;margin:0 0 2px}#dayRecapModal .dr-sub{font-size:12px;opacity:.65;margin-bottom:12px}' +
+    '#dayRecapModal .dr-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}' +
+    '#dayRecapModal .dr-card{border-radius:14px;padding:10px 6px;text-align:center;background:rgba(120,135,150,.14)}' +
+    '#dayRecapModal .dr-val{font-size:20px;font-weight:800}#dayRecapModal .dr-lab{font-size:11px;opacity:.7;margin-top:2px}' +
+    '#dayRecapModal .dr-map{height:280px;border-radius:14px;overflow:hidden;background:rgba(120,135,150,.18);margin-bottom:10px;position:relative}' +
+    '#dayRecapModal .dr-msg{padding:22px 10px;text-align:center;font-size:14px;opacity:.8}' +
+    '#dayRecapModal .dr-note{font-size:11px;opacity:.6;line-height:1.35;margin-bottom:10px}' +
+    '#dayRecapModal .dr-btn{width:100%;border:0;border-radius:14px;padding:13px;font:inherit;font-size:16px;font-weight:800;background:#27ae60;color:#fff;cursor:pointer}' +
+    '.dr-pin{width:26px;height:26px;border-radius:50%;background:#2980b9;color:#fff;font-weight:800;font-size:12px;display:flex;align-items:center;justify-content:center;border:2px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.4)}' +
+    '.dr-pin.se{background:#27ae60;font-size:11px;width:30px}';
+  document.head.appendChild(st);
+  m = document.createElement('div');
+  m.id = 'dayRecapModal';
+  m.innerHTML = '<div class="dr-sheet" id="drSheet"></div>';
+  m.addEventListener('click', e => { if (e.target === m) recapClose(); });
+  document.body.appendChild(m);
+  return m;
+}
+function recapClose() {
+  const m = document.getElementById('dayRecapModal');
+  if (m) m.classList.remove('show');
+  if (_recapMap) { try { _recapMap.remove(); } catch (e) {} _recapMap = null; }
+}
+async function dayRecapShow(snap) {
+  if (_recapBusy) return;
+  _recapBusy = true;
+  try {
+    const m = recapEnsureModal();
+    const sheet = document.getElementById('drSheet');
+    const dateStr = new Date(snap ? snap.ts : Date.now()).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
+    sheet.innerHTML = '<div class="dr-title">🏁 Итог дня</div><div class="dr-sub">' + dateStr + '</div><div class="dr-msg">Считаю маршрут…</div>';
+    m.classList.add('show');
+    const stops = snap ? snap.stops : kmGatherStops();
+    if (!stops.length) {
+      sheet.innerHTML = '<div class="dr-title">🏁 Итог дня</div><div class="dr-sub">' + dateStr + '</div><div class="dr-msg">Сегодня не было выездов: нет адресов, где нажимали «Маршрут» или «Готово».</div><button class="dr-btn" id="drClose">Закрыть</button>';
+      document.getElementById('drClose').onclick = recapClose;
+      return;
+    }
+    const r = await recapCompute(snap ? snap.stops : null);
+    let done = 0;
+    if (snap) done = snap.done || 0;
+    else ROUTE_TIMES.forEach(t => (routeState.lists[t.id] || []).forEach(it => { if (it && it.status === 'done') done++; }));
+    if (r.pts.length < 2) {
+      sheet.innerHTML = '<div class="dr-title">🏁 Итог дня</div><div class="dr-sub">' + dateStr + '</div><div class="dr-msg">Не удалось найти адреса на карте — проверь интернет и попробуй позже.</div><button class="dr-btn" id="drClose">Закрыть</button>';
+      document.getElementById('drClose').onclick = recapClose;
+      return;
+    }
+    recapMarkSeen(snap ? snap.date : new Date().toDateString());   // окно показано — утром повторять не нужно
+    const km = r.route.km, sec = r.route.sec;
+    const approx = r.route.approx;
+    const notes = [];
+    if (approx) notes.push('Сервис маршрутов недоступен — расстояние приблизительное (по прямой × 1,3).');
+    if (r.missing) notes.push('Адресов не найдено на карте: ' + r.missing + '.');
+    notes.push('Время в пути — расчётное по дорогам, без пробок и без остановок на встречи.');
+    if (!kmLoadPoints().start) notes.push('Начальная точка не задана: считается только между адресами (меню ⋮ в «Итогах» → «Начальная и конечная точка»).');
+    sheet.innerHTML = '<div class="dr-title">🏁 Итог дня</div><div class="dr-sub">' + dateStr + ' · остановок: ' + r.pts.filter(x => /^\d+$/.test(x.label)).length + ' · встреч проведено: ' + done + '</div>' +
+      '<div class="dr-stats"><div class="dr-card"><div class="dr-val">' + (approx ? '≈ ' : '') + kmFmt(km).replace(' км', '') + '</div><div class="dr-lab">км проехали</div></div>' +
+      '<div class="dr-card"><div class="dr-val">' + (approx ? '≈ ' : '') + recapFmtTime(sec) + '</div><div class="dr-lab">в дороге</div></div>' +
+      '<div class="dr-card"><div class="dr-val">' + (sec > 0 ? Math.round(km / (sec / 3600)) : 0) + '</div><div class="dr-lab">км/ч средняя</div></div></div>' +
+      '<div class="dr-map" id="drMap"></div><div class="dr-note">' + notes.map(recapEsc).join('<br>') + '</div><button class="dr-btn" id="drClose">Закрыть</button>';
+    document.getElementById('drClose').onclick = recapClose;
+    loadLeaflet(() => {
+      try {
+        const el = document.getElementById('drMap');
+        if (!el || !window.L) return;
+        if (_recapMap) { try { _recapMap.remove(); } catch (e) {} }
+        _recapMap = L.map(el, { zoomControl: false, attributionControl: true });
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(_recapMap);
+        const line = L.polyline(r.route.line, { color: '#2980b9', weight: 5, opacity: .85 }).addTo(_recapMap);
+        r.pts.forEach(pt => {
+          const se = pt.label === 'Старт' || pt.label === 'Финиш';
+          const icon = L.divIcon({ className: '', html: '<div class="dr-pin' + (se ? ' se' : '') + '">' + (se ? (pt.label === 'Старт' ? 'С' : 'Ф') : pt.label) + '</div>', iconSize: [26, 26], iconAnchor: [13, 13] });
+          L.marker(pt.c, { icon }).addTo(_recapMap).bindTooltip(recapEsc(pt.addr), { direction: 'top' });
+        });
+        _recapMap.fitBounds(line.getBounds(), { padding: [24, 24] });
+        setTimeout(() => { try { _recapMap.invalidateSize(); _recapMap.fitBounds(line.getBounds(), { padding: [24, 24] }); } catch (e) {} }, 350);
+      } catch (e) { console.warn('recap map error:', e); }
+    });
+  } catch (e) {
+    console.warn('dayRecapShow error:', e);
+  } finally {
+    _recapBusy = false;
+  }
+}
+// ─── Снимок дня: чтобы окно можно было показать утром, если вечером его не увидели ───
+const RECAP_SNAP_KEY = 'day_recap_snapshot';
+function recapSnapLoad() { try { return JSON.parse(localStorage.getItem(RECAP_SNAP_KEY) || 'null'); } catch (e) { return null; } }
+function recapSnapSave(o) { try { localStorage.setItem(RECAP_SNAP_KEY, JSON.stringify(o)); } catch (e) {} }
+function recapMarkSeen(dateStr) {
+  const sn = recapSnapLoad();
+  if (sn && sn.date === dateStr && !sn.seen) { sn.seen = true; recapSnapSave(sn); }
+}
+function dayRecapAfterReport() {
+  try {
+    let done = 0;
+    ROUTE_TIMES.forEach(t => (routeState.lists[t.id] || []).forEach(it => { if (it && it.status === 'done') done++; }));
+    recapSnapSave({ date: new Date().toDateString(), ts: Date.now(), stops: kmGatherStops(), done, seen: false });
+    setTimeout(() => { dayRecapShow(); }, 1500);
+  } catch (e) {}
+}
+// утром следующего дня (после 5:00) — показать итог вчерашнего дня, если его не успели посмотреть
+function dayRecapCheckPending() {
+  try {
+    const sn = recapSnapLoad();
+    if (!sn || sn.seen || !sn.stops || !sn.stops.length) return;
+    if (sn.date === new Date().toDateString()) return;                 // это ещё сегодняшний день
+    if (Date.now() - sn.ts > 3 * 864e5) { recapSnapSave(null); return; } // слишком старый — не показываем
+    if (new Date().getHours() < 5) return;
+    const m = document.getElementById('dayRecapModal');
+    if (m && m.classList.contains('show')) return;
+    dayRecapShow(sn);
+  } catch (e) {}
+}
+setTimeout(dayRecapCheckPending, 3500);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(dayRecapCheckPending, 1500); });
+document.getElementById('btnDayRecap')?.addEventListener('click', () => {
+  document.getElementById('menu3')?.classList.remove('show');
+  vibro(10);
+  // сегодня выездов нет, но остался снимок прошлого дня — показываем его
+  const sn = recapSnapLoad();
+  if (!kmGatherStops().length && sn && sn.stops && sn.stops.length) dayRecapShow(sn);
+  else dayRecapShow();
+});
+
 function kmSectionHtml() {
   const open = !!window._kmOpen;
   const { rows, total } = kmMonthData();
@@ -15493,6 +15678,7 @@ saveState2(state2);
       await copyText(text);
       showSuccessNotification('Отчёт готов', 'done');
       openReportGroup('evening', text);
+      dayRecapAfterReport();   // «Итог дня»: карта маршрута, км и время в пути
      render2();          // перерисует МВС
      renderTotals3();    // пересчитает "Итоги" с новыми данными
     } catch (e) {
@@ -18490,10 +18676,11 @@ function showSoldSheet(item) {
 
 // ── Мини-презентация «Что нового» ──
 const RELEASES = [
-  { build: '2026-12-05-K', date: '5 декабря', title: 'Заметки и новые свайпы', slides: [
+  { build: '2026-12-05-M', date: '5 декабря', title: 'Заметки и новые свайпы', slides: [
     { tag: 'new', icon: '💾', title: 'Заметки по клиенту — 30 дней', text: 'Заметка из карточки запоминается по адресу и квартире. Когда этого клиента назначат снова, под полем заметки появится плашка с сохранённым текстом — «Подставить» вставит этаж, код домофона и остальное. Новые записи дописываются с датой, срок хранения продлевается при каждом использовании.' },
     { tag: 'imp', icon: '👆', title: 'Новые свайпы короткой карточки', text: 'Свайп вправо — «Ждёт», влево — «Готово». Если зажать карточку (телефон завибрирует): потянуть вверх — «НДЗ», вниз — «Удалить» (с кнопкой «Вернуть»).' },
     { tag: 'new', icon: '⬇️', title: 'Нижняя панель прячется при прокрутке', text: 'Листаешь список вниз — нижняя панель уезжает и освобождает место, потянул вверх или нажал на вкладку — возвращается. Плашка с данными за день в «Сегодня» остаётся на экране и опускается вниз.' },
+    { tag: 'new', icon: '🏁', title: 'Итог дня', text: 'После отправки вечернего отчёта открывается окно с картой маршрута за день: сколько километров проехали, сколько времени провели в дороге и средняя скорость. Открыть его можно в любой момент из меню ⋮ в «Итогах». Если вечером окно не посмотрели, оно само появится утром следующего дня.' },
     { tag: 'new', icon: '💓', title: 'Плашка статусов в «Активностях»', text: 'Плашка прокручивается вместе со списком. При входе в раздел она слегка увеличивается и приспускается, а как только начнёшь листать — плавно возвращается. Пока есть ждущие встречи, ячейка «Ждут» мягко пульсирует.' },
     { tag: 'new', icon: '🔢', title: 'В заметке видны 4 цифры номера', text: 'В плашке с найденными заметками перед каждой записью написаны последние 4 цифры номера клиента (если они были введены), затем дата и сама заметка, справа — «Подставить». Так по одному адресу видно, какой заметка именно клиент.' },
     { tag: 'new', icon: '🏢', title: 'Заметки по дому', text: 'Если по точному адресу и квартире заметки нет, но по этому дому есть заметки других квартир (код домофона, подъезд), приложение покажет их с пометкой 🏢.' },
