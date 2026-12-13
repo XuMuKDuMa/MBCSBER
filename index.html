@@ -76,7 +76,7 @@
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>МВС отчёты</title>
-<meta name="app-build" content="2026-12-05-M">
+<meta name="app-build" content="2026-12-05-N">
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#101820">
 <!-- Подключение DaData для подсказок адресов (локально) -->
@@ -18676,10 +18676,11 @@ function showSoldSheet(item) {
 
 // ── Мини-презентация «Что нового» ──
 const RELEASES = [
-  { build: '2026-12-05-M', date: '5 декабря', title: 'Заметки и новые свайпы', slides: [
+  { build: '2026-12-05-N', date: '5 декабря', title: 'Заметки и новые свайпы', slides: [
     { tag: 'new', icon: '💾', title: 'Заметки по клиенту — 30 дней', text: 'Заметка из карточки запоминается по адресу и квартире. Когда этого клиента назначат снова, под полем заметки появится плашка с сохранённым текстом — «Подставить» вставит этаж, код домофона и остальное. Новые записи дописываются с датой, срок хранения продлевается при каждом использовании.' },
     { tag: 'imp', icon: '👆', title: 'Новые свайпы короткой карточки', text: 'Свайп вправо — «Ждёт», влево — «Готово». Если зажать карточку (телефон завибрирует): потянуть вверх — «НДЗ», вниз — «Удалить» (с кнопкой «Вернуть»).' },
     { tag: 'new', icon: '⬇️', title: 'Нижняя панель прячется при прокрутке', text: 'Листаешь список вниз — нижняя панель уезжает и освобождает место, потянул вверх или нажал на вкладку — возвращается. Плашка с данными за день в «Сегодня» остаётся на экране и опускается вниз.' },
+    { tag: 'new', icon: '🎄', title: 'Новогодняя заставка', text: 'На заставке — ёлка с 31 шариком по числу дней декабря: каждый день загорается ещё один, 31 декабря светятся все, а на верхушке зажигается звезда. Рядом ворчит синий ворчун в шарфе: пока до праздника далеко — он хмурый, ближе к Новому году смягчается, а в последний день улыбается в праздничном колпаке.' },
     { tag: 'new', icon: '🏁', title: 'Итог дня', text: 'После отправки вечернего отчёта открывается окно с картой маршрута за день: сколько километров проехали, сколько времени провели в дороге и средняя скорость. Открыть его можно в любой момент из меню ⋮ в «Итогах». Если вечером окно не посмотрели, оно само появится утром следующего дня.' },
     { tag: 'new', icon: '💓', title: 'Плашка статусов в «Активностях»', text: 'Плашка прокручивается вместе со списком. При входе в раздел она слегка увеличивается и приспускается, а как только начнёшь листать — плавно возвращается. Пока есть ждущие встречи, ячейка «Ждут» мягко пульсирует.' },
     { tag: 'new', icon: '🔢', title: 'В заметке видны 4 цифры номера', text: 'В плашке с найденными заметками перед каждой записью написаны последние 4 цифры номера клиента (если они были введены), затем дата и сама заметка, справа — «Подставить». Так по одному адресу видно, какой заметка именно клиент.' },
@@ -18986,6 +18987,7 @@ body:not(.dark) #screen4 .route-card .route-note-input::placeholder {
     <div class="mls-sber">СБЕР</div><div class="mls-logo">МВС · WORKSPACE</div>
     <h1 class="mls-title">Твой рабочий день</h1>
     <div class="mls-date" id="mlsDate"></div>
+    <div id="mlsNY"></div>
     <div class="mls-stats">
       <div class="mls-stat"><div class="mls-stat-num" id="mlsDailyUP">—</div><div class="mls-stat-label">УП выполнено за день</div></div>
       <div class="mls-stat"><div class="mls-stat-num" id="mlsDailyFD">—</div><div class="mls-stat-label">УП на ФД</div></div>
@@ -18995,6 +18997,88 @@ body:not(.dark) #screen4 .route-card .route-note-input::placeholder {
     <div class="mls-hint">Свайпни вверх, чтобы продолжить</div>
   </div>
 </div>
+<script id="mvs-ny-script">
+/* Новогодняя заставка: ёлка с 31 шариком (по числу дней декабря) и зелёный ворчун */
+(function(){
+  try {
+    const host = document.getElementById('mlsNY');
+    if (!host) return;
+    const now = new Date(), m = now.getMonth(), day = now.getDate();
+    let lit, left, jan = false;
+    if (m === 11) { lit = day; left = 31 - day; }
+    else if (m === 0 && day <= 7) { lit = 31; left = 0; jan = true; }
+    else { host.remove(); return; }
+
+    const st = document.createElement('style');
+    st.textContent = '#mlsNY{margin:-6px 0 16px;text-align:center}#mlsNY svg{width:100%;max-width:300px;height:auto;display:block;margin:0 auto;overflow:visible}' +
+      '#mlsNY .ny-cap{font-size:14px;font-weight:750;color:#1d6f40;margin-top:2px}#mlsNY .ny-say{font-size:12.5px;color:#596b7e;margin-top:3px;font-style:italic}' +
+      '@keyframes nyTw{0%,100%{opacity:.82}50%{opacity:1}}@keyframes nyNew{0%,100%{transform:scale(1)}50%{transform:scale(1.45)}}' +
+      '@keyframes nyBlink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}' +
+      '#mlsNY .ny-lit{animation:nyTw 2.4s ease-in-out infinite}#mlsNY .ny-new{transform-box:fill-box;transform-origin:center;animation:nyNew 1.3s ease-in-out infinite}' +
+      '#mlsNY .ny-eye{transform-box:fill-box;transform-origin:center;animation:nyBlink 5s infinite}';
+    document.head.appendChild(st);
+
+    const CX = 105, rows = [1,3,4,5,6,6,6], ys = [36,52,68,84,100,116,132];
+    const colors = ['#ff5252','#ffd23f','#4fc3f7','#ff8ad8','#ffffff','#ffa63d','#9be564'];
+    const pos = [];
+    rows.forEach((n, r) => {
+      const y = ys[r], hw = 4 + (y - 12) * 0.55, usable = hw * 2 - 16;
+      const step = n > 1 ? Math.min(24, usable / (n - 1)) : 0;
+      for (let k = 0; k < n; k++) pos.push([CX + (k - (n - 1) / 2) * step + (r % 2 ? 2 : -2), y + (k % 2 ? 3 : 0)]);
+    });
+    let balls = '';
+    pos.forEach((p, i) => {
+      const rank = (i * 11) % 31;                       // порядок зажигания — вразброс по ёлке
+      const on = rank < lit, isNew = !jan && rank === lit - 1;
+      const c = colors[i % colors.length];
+      if (on) balls += '<g class="' + (isNew ? 'ny-new' : 'ny-lit') + '" style="animation-delay:' + ((i * 137) % 2000) + 'ms"><circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="' + (isNew ? 8.5 : 6.5) + '" fill="' + c + '" opacity=".35" filter="url(#nyGlow)"/><circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="5.2" fill="' + c + '"/><circle cx="' + (p[0] - 1.6).toFixed(1) + '" cy="' + (p[1] - 1.8).toFixed(1) + '" r="1.5" fill="#fff" opacity=".85"/></g>';
+      else balls += '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="5" fill="#1a4d37" stroke="#7fb79a" stroke-opacity=".55" stroke-width="1"/>';
+    });
+    const all = lit >= 31;
+    const star = all
+      ? '<polygon points="105,2 108,10 117,10 110,15 113,24 105,18 97,24 100,15 93,10 102,10" fill="#ffe066" filter="url(#nyGlow)"/>'
+      : '<polygon points="105,4 107.5,11 115,11 109,15.5 111,23 105,18.5 99,23 101,15.5 95,11 102.5,11" fill="#8fa69a" opacity=".6"/>';
+    // ворчун: настроение зависит от того, сколько дней осталось
+    const mood = left === 0 ? 'happy' : (left <= 10 ? 'meh' : 'grumpy');
+    const mouth = mood === 'happy' ? 'M220 104 Q235 118 250 104' : (mood === 'meh' ? 'M222 107 L248 107' : 'M220 110 Q235 98 250 110');
+    const brow = mood === 'grumpy'
+      ? '<path d="M213 74 L229 81" stroke="#25405e" stroke-width="3.5" stroke-linecap="round"/><path d="M257 74 L241 81" stroke="#25405e" stroke-width="3.5" stroke-linecap="round"/>'
+      : (mood === 'meh'
+        ? '<path d="M213 77 L229 77" stroke="#25405e" stroke-width="3.5" stroke-linecap="round"/><path d="M257 77 L241 77" stroke="#25405e" stroke-width="3.5" stroke-linecap="round"/>'
+        : '<path d="M213 79 Q221 72 229 77" stroke="#25405e" fill="none" stroke-width="3.5" stroke-linecap="round"/><path d="M257 79 Q249 72 241 77" stroke="#25405e" fill="none" stroke-width="3.5" stroke-linecap="round"/>');
+    const hat = mood === 'happy'
+      ? '<polygon points="220,62 250,62 235,26" fill="#ff6fa5"/><circle cx="231" cy="48" r="2.4" fill="#fff"/><circle cx="239" cy="40" r="2.4" fill="#fff"/><circle cx="235" cy="25" r="5" fill="#ffd166"/>'
+      : '';
+    const antenna = mood === 'happy' ? '' :
+      '<path d="M219 62 Q212 48 213 38" stroke="#5b86b8" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="213" cy="36" r="5.5" fill="#ffd166"/>' +
+      '<path d="M251 62 Q258 48 257 38" stroke="#5b86b8" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="257" cy="36" r="5.5" fill="#ffd166"/>';
+    const scarf =
+      '<path d="M203 122 Q235 136 267 122 L270 134 Q235 148 200 134 Z" fill="#e8505b"/>' +
+      '<path d="M214 127 L220 141 M228 130 L233 145 M242 130 L247 145 M256 127 L261 141" stroke="#fff" stroke-width="4" opacity=".85"/>' +
+      '<path d="M254 138 L266 160 L252 162 L246 142 Z" fill="#e8505b"/>';
+    const look = mood === 'grumpy' ? -2.5 : 0;             // хмурый смотрит исподлобья в сторону
+    const char =
+      '<g>' +
+      '<ellipse cx="235" cy="150" rx="40" ry="24" fill="#7fb3e6"/>' +
+      antenna +
+      '<circle cx="235" cy="94" r="35" fill="#8fc0ee"/>' +
+      '<ellipse cx="235" cy="108" rx="21" ry="15" fill="#c4e0f8" opacity=".7"/>' +
+      '<circle cx="210" cy="104" r="5" fill="#f4a6b8" opacity=".7"/><circle cx="260" cy="104" r="5" fill="#f4a6b8" opacity=".7"/>' +
+      '<g class="ny-eye"><circle cx="221" cy="90" r="9" fill="#fff"/><circle cx="' + (221 + look) + '" cy="91" r="4" fill="#25405e"/></g>' +
+      '<g class="ny-eye"><circle cx="249" cy="90" r="9" fill="#fff"/><circle cx="' + (249 + look) + '" cy="91" r="4" fill="#25405e"/></g>' +
+      brow +
+      '<path d="' + mouth + '" stroke="#25405e" fill="none" stroke-width="3.5" stroke-linecap="round"/>' +
+      scarf + hat + '</g>';
+    host.innerHTML =
+      '<svg viewBox="0 0 300 168" aria-hidden="true"><defs><filter id="nyGlow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="3.2"/></filter>' +
+      '<linearGradient id="nyTree" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2faa63"/><stop offset="1" stop-color="#157a43"/></linearGradient></defs>' +
+      '<polygon points="105,14 70,64 140,64" fill="url(#nyTree)"/><polygon points="105,38 52,104 158,104" fill="url(#nyTree)"/><polygon points="105,70 36,140 174,140" fill="url(#nyTree)"/>' +
+      '<rect x="97" y="140" width="16" height="16" rx="2" fill="#8a5a2b"/>' + star + balls + char + '</svg>' +
+      '<div class="ny-cap">' + (jan ? '🎉 С Новым годом!' : (left === 0 ? '🎄 Все огоньки горят — сегодня Новый год!' : '🎄 До Нового года: ' + left + ' ' + (left % 10 === 1 && left % 100 !== 11 ? 'день' : ((left % 10 >= 2 && left % 10 <= 4 && (left % 100 < 12 || left % 100 > 14)) ? 'дня' : 'дней')) + ' · горит ' + lit + ' из 31')) + '</div>' +
+      '<div class="ny-say">' + (mood === 'happy' ? 'Ворчун: «Ладно, ладно… красиво. С праздником!»' : (mood === 'meh' ? 'Ворчун: «Хм… ёлка и правда ничего.»' : 'Ворчун: «Бу-у… опять эти огоньки. Скоро всё?»')) + '</div>';
+  } catch (e) { console.warn('ny splash error', e); }
+})();
+</script>
 <script id="mvs-liquid-splash-script">
 (function(){
   function init(){
