@@ -76,7 +76,7 @@
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>МВС отчёты</title>
-<meta name="app-build" content="2026-12-05-N">
+<meta name="app-build" content="2026-12-05-P">
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#101820">
 <!-- Подключение DaData для подсказок адресов (локально) -->
@@ -18676,11 +18676,12 @@ function showSoldSheet(item) {
 
 // ── Мини-презентация «Что нового» ──
 const RELEASES = [
-  { build: '2026-12-05-N', date: '5 декабря', title: 'Заметки и новые свайпы', slides: [
+  { build: '2026-12-05-P', date: '5 декабря', title: 'Заметки и новые свайпы', slides: [
     { tag: 'new', icon: '💾', title: 'Заметки по клиенту — 30 дней', text: 'Заметка из карточки запоминается по адресу и квартире. Когда этого клиента назначат снова, под полем заметки появится плашка с сохранённым текстом — «Подставить» вставит этаж, код домофона и остальное. Новые записи дописываются с датой, срок хранения продлевается при каждом использовании.' },
     { tag: 'imp', icon: '👆', title: 'Новые свайпы короткой карточки', text: 'Свайп вправо — «Ждёт», влево — «Готово». Если зажать карточку (телефон завибрирует): потянуть вверх — «НДЗ», вниз — «Удалить» (с кнопкой «Вернуть»).' },
     { tag: 'new', icon: '⬇️', title: 'Нижняя панель прячется при прокрутке', text: 'Листаешь список вниз — нижняя панель уезжает и освобождает место, потянул вверх или нажал на вкладку — возвращается. Плашка с данными за день в «Сегодня» остаётся на экране и опускается вниз.' },
-    { tag: 'new', icon: '🎄', title: 'Новогодняя заставка', text: 'На заставке — ёлка с 31 шариком по числу дней декабря: каждый день загорается ещё один, 31 декабря светятся все, а на верхушке зажигается звезда. Рядом ворчит синий ворчун в шарфе: пока до праздника далеко — он хмурый, ближе к Новому году смягчается, а в последний день улыбается в праздничном колпаке.' },
+    { tag: 'new', icon: '⛄', title: 'Снеговик на заставке', text: 'Слева от ёлки стоит снеговик: он моргает, а раз в несколько секунд замахивается и кидает снежок прямо в экран. Когда снежок врезается, сверху начинают падать снежинки.' },
+    { tag: 'new', icon: '🎄', title: 'Новогодняя заставка', text: 'На заставке — ёлка с 31 шариком по числу дней декабря: каждый день загорается ещё один, 31 декабря светятся все, а на верхушке зажигается звезда. Справа стоит синий персонаж в шарфе: пока до праздника далеко — он хмурится, ближе к Новому году смягчается, а в последний день улыбается в праздничном колпаке.' },
     { tag: 'new', icon: '🏁', title: 'Итог дня', text: 'После отправки вечернего отчёта открывается окно с картой маршрута за день: сколько километров проехали, сколько времени провели в дороге и средняя скорость. Открыть его можно в любой момент из меню ⋮ в «Итогах». Если вечером окно не посмотрели, оно само появится утром следующего дня.' },
     { tag: 'new', icon: '💓', title: 'Плашка статусов в «Активностях»', text: 'Плашка прокручивается вместе со списком. При входе в раздел она слегка увеличивается и приспускается, а как только начнёшь листать — плавно возвращается. Пока есть ждущие встречи, ячейка «Ждут» мягко пульсирует.' },
     { tag: 'new', icon: '🔢', title: 'В заметке видны 4 цифры номера', text: 'В плашке с найденными заметками перед каждой записью написаны последние 4 цифры номера клиента (если они были введены), затем дата и сама заметка, справа — «Подставить». Так по одному адресу видно, какой заметка именно клиент.' },
@@ -19015,7 +19016,21 @@ body:not(.dark) #screen4 .route-card .route-note-input::placeholder {
       '@keyframes nyTw{0%,100%{opacity:.82}50%{opacity:1}}@keyframes nyNew{0%,100%{transform:scale(1)}50%{transform:scale(1.45)}}' +
       '@keyframes nyBlink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}' +
       '#mlsNY .ny-lit{animation:nyTw 2.4s ease-in-out infinite}#mlsNY .ny-new{transform-box:fill-box;transform-origin:center;animation:nyNew 1.3s ease-in-out infinite}' +
-      '#mlsNY .ny-eye{transform-box:fill-box;transform-origin:center;animation:nyBlink 5s infinite}';
+      '#mlsNY .ny-eye{transform-box:fill-box;transform-origin:center;animation:nyBlink 5s infinite}' +
+      '#mlsNY{position:relative}#mlsNY svg{max-width:340px}' +
+      '@keyframes smArm{0%,50%{transform:rotate(0)}60%{transform:rotate(-100deg)}67%{transform:rotate(-108deg)}71%{transform:rotate(28deg)}80%,100%{transform:rotate(0)}}' +
+      '@keyframes smHand{0%,52%{opacity:0}55%,69%{opacity:1}70.5%,100%{opacity:0}}' +
+      '@keyframes smFly{0%,70.5%{opacity:0;transform:translate(0,0) scale(1)}71.5%{opacity:1;transform:translate(0,0) scale(1)}84%{opacity:1;transform:translate(115px,-34px) scale(15)}84.6%,100%{opacity:0;transform:translate(115px,-34px) scale(15)}}' +
+      '@keyframes smSplat{0%,84%{opacity:0;transform:translate(-50%,-50%) scale(.6)}86%{opacity:1;transform:translate(-50%,-50%) scale(.85)}93%{opacity:.95;transform:translate(-50%,-46%) scale(1)}100%{opacity:0;transform:translate(-50%,-30%) scale(1.04)}}' +
+      '@keyframes nySnow{0%{transform:translate3d(0,-30px,0) rotate(0);opacity:0}8%{opacity:.95}100%{transform:translate3d(var(--dx,0),108vh,0) rotate(300deg);opacity:.85}}' +
+      '#mvsLiquidSplash .ny-snow{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:6}' +
+      '#mvsLiquidSplash .ny-flake{position:absolute;top:0;opacity:0;color:#7fb0e0;text-shadow:0 0 4px #fff,0 0 2px #fff;animation:nySnow var(--dur,6s) linear var(--del,0s) 1 forwards;will-change:transform}' +
+      '#mlsNY .sm-arm{transform-box:view-box;transform-origin:52px 104px;animation:smArm 9s ease-in-out infinite}' +
+      '#mlsNY .sm-hand{opacity:0;animation:smHand 9s linear infinite}' +
+      '#mlsNY .sm-fly{position:absolute;left:5%;top:56%;width:12px;height:12px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#dfeaf6 70%);box-shadow:0 0 6px rgba(120,150,190,.5);opacity:0;pointer-events:none;animation:smFly 9s linear infinite}' +
+      '#mlsNY .sm-splat{position:absolute;left:50%;top:44%;width:250px;height:170px;opacity:0;pointer-events:none;transform:translate(-50%,-50%);animation:smSplat 9s linear infinite;' +
+        'background:radial-gradient(ellipse at 50% 50%,#fff 0,#fff 38%,rgba(255,255,255,.92) 52%,rgba(255,255,255,0) 72%),radial-gradient(circle at 18% 30%,#fff 0 7%,transparent 8%),radial-gradient(circle at 84% 24%,#fff 0 6%,transparent 7%),radial-gradient(circle at 78% 78%,#fff 0 8%,transparent 9%),radial-gradient(circle at 14% 74%,#fff 0 5%,transparent 6%);' +
+        'display:flex;align-items:center;justify-content:center;font-weight:900;font-size:26px;color:#5b86b8;letter-spacing:.02em}';
     document.head.appendChild(st);
 
     const CX = 105, rows = [1,3,4,5,6,6,6], ys = [36,52,68,84,100,116,132];
@@ -19069,13 +19084,60 @@ body:not(.dark) #screen4 .route-card .route-note-input::placeholder {
       brow +
       '<path d="' + mouth + '" stroke="#25405e" fill="none" stroke-width="3.5" stroke-linecap="round"/>' +
       scarf + hat + '</g>';
+    // снеговик: моргает и время от времени кидает снежок «в экран»
+    const snow =
+      '<g>' +
+      '<ellipse cx="38" cy="162" rx="26" ry="4" fill="#000" opacity=".08"/>' +
+      '<circle cx="38" cy="140" r="23" fill="#f4f9ff" stroke="#c9dcf0" stroke-width="1.5"/>' +
+      '<circle cx="38" cy="108" r="17" fill="#f4f9ff" stroke="#c9dcf0" stroke-width="1.5"/>' +
+      '<circle cx="38" cy="82" r="13" fill="#f4f9ff" stroke="#c9dcf0" stroke-width="1.5"/>' +
+      '<circle cx="38" cy="104" r="2" fill="#25405e"/><circle cx="38" cy="114" r="2" fill="#25405e"/><circle cx="38" cy="132" r="2.4" fill="#25405e"/><circle cx="38" cy="142" r="2.4" fill="#25405e"/>' +
+      '<g class="ny-eye"><circle cx="33" cy="79" r="2.2" fill="#25405e"/></g><g class="ny-eye"><circle cx="43" cy="79" r="2.2" fill="#25405e"/></g>' +
+      '<path d="M38 82 L52 85 L38 88 Z" fill="#ff8a3d"/>' +
+      '<path d="M31 88 Q38 94 45 88" stroke="#25405e" stroke-width="1.8" fill="none" stroke-linecap="round"/>' +
+      '<rect x="26" y="62" width="24" height="5" rx="2" fill="#25405e"/><rect x="30" y="46" width="16" height="18" rx="2" fill="#25405e"/><rect x="30" y="58" width="16" height="3.5" fill="#e8505b"/>' +
+      '<path d="M26 96 Q38 102 50 96 L51 103 Q38 109 25 103 Z" fill="#e8505b"/>' +
+      '<path d="M22 106 L6 96 M10 98 L6 90 M10 98 L3 99" stroke="#7a5230" stroke-width="2.6" stroke-linecap="round" fill="none"/>' +
+      '<g class="sm-arm"><path d="M52 104 L74 92 M68 95 L72 86 M68 95 L77 97" stroke="#7a5230" stroke-width="2.6" stroke-linecap="round" fill="none"/>' +
+      '<g class="sm-hand"><circle cx="76" cy="89" r="6" fill="#fff" stroke="#c9dcf0" stroke-width="1.2"/></g></g>' +
+      '</g>';
     host.innerHTML =
-      '<svg viewBox="0 0 300 168" aria-hidden="true"><defs><filter id="nyGlow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="3.2"/></filter>' +
+      '<svg viewBox="0 0 375 168" aria-hidden="true"><defs><filter id="nyGlow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="3.2"/></filter>' +
       '<linearGradient id="nyTree" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2faa63"/><stop offset="1" stop-color="#157a43"/></linearGradient></defs>' +
-      '<polygon points="105,14 70,64 140,64" fill="url(#nyTree)"/><polygon points="105,38 52,104 158,104" fill="url(#nyTree)"/><polygon points="105,70 36,140 174,140" fill="url(#nyTree)"/>' +
-      '<rect x="97" y="140" width="16" height="16" rx="2" fill="#8a5a2b"/>' + star + balls + char + '</svg>' +
+      snow + '<g transform="translate(75 0)">' + '<polygon points="105,14 70,64 140,64" fill="url(#nyTree)"/><polygon points="105,38 52,104 158,104" fill="url(#nyTree)"/><polygon points="105,70 36,140 174,140" fill="url(#nyTree)"/>' +
+      '<rect x="97" y="140" width="16" height="16" rx="2" fill="#8a5a2b"/>' + star + balls + char + '</g></svg>' + '<div class="sm-fly"></div><div class="sm-splat"></div>' +
       '<div class="ny-cap">' + (jan ? '🎉 С Новым годом!' : (left === 0 ? '🎄 Все огоньки горят — сегодня Новый год!' : '🎄 До Нового года: ' + left + ' ' + (left % 10 === 1 && left % 100 !== 11 ? 'день' : ((left % 10 >= 2 && left % 10 <= 4 && (left % 100 < 12 || left % 100 > 14)) ? 'дня' : 'дней')) + ' · горит ' + lit + ' из 31')) + '</div>' +
-      '<div class="ny-say">' + (mood === 'happy' ? 'Ворчун: «Ладно, ладно… красиво. С праздником!»' : (mood === 'meh' ? 'Ворчун: «Хм… ёлка и правда ничего.»' : 'Ворчун: «Бу-у… опять эти огоньки. Скоро всё?»')) + '</div>';
+      '';
+    // после попадания снежка сверху начинают падать снежинки
+    const IMPACT = 0.86 * 9000;                         // момент «хлопка» в цикле анимации (мс)
+    function snowfall() {
+      try {
+        const sp = document.getElementById('mvsLiquidSplash');
+        if (!sp || !host.isConnected) return;
+        let layer = sp.querySelector('.ny-snow');
+        if (!layer) { layer = document.createElement('div'); layer.className = 'ny-snow'; sp.appendChild(layer); }
+        const glyphs = ['❄', '❅', '❆', '•'];
+        const frag = document.createDocumentFragment();
+        for (let i = 0; i < 30; i++) {
+          const f = document.createElement('span');
+          f.className = 'ny-flake';
+          f.textContent = glyphs[i % glyphs.length];
+          const size = 9 + Math.random() * 14;
+          f.style.cssText = 'left:' + (Math.random() * 100).toFixed(1) + '%;font-size:' + size.toFixed(0) + 'px;' +
+            '--dur:' + (5 + Math.random() * 3.5).toFixed(2) + 's;--del:' + (Math.random() * 1.8).toFixed(2) + 's;--dx:' + ((Math.random() - .5) * 90).toFixed(0) + 'px';
+          frag.appendChild(f);
+        }
+        layer.appendChild(frag);
+        setTimeout(() => { try { while (layer.firstChild && layer.children.length > 40) layer.removeChild(layer.firstChild); } catch (e) {} }, 100);
+        setTimeout(() => { try { layer.querySelectorAll('.ny-flake').forEach(n => { if (n.getAnimations && n.getAnimations().length === 0) n.remove(); }); } catch (e) {} }, 11000);
+      } catch (e) {}
+    }
+    const fly = host.querySelector('.sm-fly');
+    if (fly) {
+      const onCycle = () => setTimeout(snowfall, IMPACT);
+      fly.addEventListener('animationstart', onCycle);
+      fly.addEventListener('animationiteration', onCycle);
+    }
   } catch (e) { console.warn('ny splash error', e); }
 })();
 </script>
