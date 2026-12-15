@@ -76,7 +76,7 @@
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>МВС отчёты</title>
-<meta name="app-build" content="2026-12-05-T">
+<meta name="app-build" content="2026-12-05-U">
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#101820">
 <!-- Подключение DaData для подсказок адресов (локально) -->
@@ -6960,6 +6960,7 @@ body.dark #termInfoModal .ti-title{color:#c39bd3}
       <div class="r1-header">
         <div class="r1-header-left"><div><h1>📈 Итоги</h1><div class="date" id="todayDate3"></div></div></div>
         <div class="r2-header-right">
+          <button class="menu-btn" id="menuClose3" aria-label="Закрыть меню" style="display:none;margin-right:6px;">✕</button>
           <button class="menu-btn" id="menuBtn3">⋮</button>
         </div>
       </div>
@@ -15223,6 +15224,15 @@ document.getElementById('menuBtn3').addEventListener('click', (e) => {
 document.addEventListener('click', (e) => {
   if (!e.target.closest('#menu3') && !e.target.closest('#menuBtn3')) menu3.classList.remove('show');
 });
+// крестик слева от ⋮: виден только пока меню открыто, закрывает его
+(function () {
+  const x = document.getElementById('menuClose3');
+  if (!x) return;
+  const sync = () => { x.style.display = menu3.classList.contains('show') ? '' : 'none'; };
+  new MutationObserver(sync).observe(menu3, { attributes: true, attributeFilter: ['class'] });
+  x.addEventListener('click', (e) => { e.stopPropagation(); menu3.classList.remove('show'); try { vibro(8); } catch (err) {} });
+  sync();
+})();
 document.getElementById('btnFixDupHistory')?.addEventListener('click', () => {
   document.getElementById('menu3')?.classList.remove('show');
 
@@ -18832,10 +18842,11 @@ function showSoldSheet(item) {
 
 // ── Мини-презентация «Что нового» ──
 const RELEASES = [
-  { build: '2026-12-05-T', date: '5 декабря', title: 'Заметки и новые свайпы', slides: [
+  { build: '2026-12-05-U', date: '5 декабря', title: 'Заметки и новые свайпы', slides: [
     { tag: 'new', icon: '💾', title: 'Заметки по клиенту — 30 дней', text: 'Заметка из карточки запоминается по адресу и квартире. Когда этого клиента назначат снова, под полем заметки появится плашка с сохранённым текстом — «Подставить» вставит этаж, код домофона и остальное. Новые записи дописываются с датой, срок хранения продлевается при каждом использовании.' },
     { tag: 'imp', icon: '👆', title: 'Новые свайпы короткой карточки', text: 'Свайп вправо — «Ждёт», влево — «Готово». Если зажать карточку (телефон завибрирует): потянуть вверх — «НДЗ», вниз — «Удалить» (с кнопкой «Вернуть»).' },
     { tag: 'new', icon: '⬇️', title: 'Нижняя панель прячется при прокрутке', text: 'Листаешь список вниз — нижняя панель уезжает и освобождает место, потянул вверх или нажал на вкладку — возвращается. Плашка с данными за день в «Сегодня» остаётся на экране и опускается вниз.' },
+    { tag: 'imp', icon: '✕', title: 'Крестик в меню «Итогов»', text: 'Когда меню ⋮ в «Итогах» открыто, слева от трёх точек появляется крестик — он закрывает меню.' },
     { tag: 'new', icon: '🚗', title: 'Время подъезда на карточке', text: 'В раскрытой карточке под адресом появилась строка «≈ 12 мин · 4,3 км от вас»: расчёт по дорогам от твоего текущего положения до адреса. Нажми на неё, чтобы пересчитать. Кнопку «Начать» убрали — она не использовалась.' },
     { tag: 'new', icon: '🧭', title: 'Выбор навигатора', text: 'В меню ⋮ раздела «Итоги» можно выбрать, где открывать маршрут: Яндекс Карты или 2ГИС. Выбор действует для кнопок «Маршрут» в карточках, на карте и в списке активностей. Для маршрута слота в 2ГИС строится путь до первой точки.' },
     { tag: 'imp', icon: '🕒', title: 'Слоты 10–14 и 14–18 убраны в меню', text: 'В «Активностях» остались только двухчасовые слоты. Блоки 10:00–14:00 и 14:00–18:00 можно вернуть в меню ⋮ раздела «Итоги» → «Слоты 10–14 и 14–18».' },
