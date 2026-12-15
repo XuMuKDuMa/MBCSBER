@@ -76,7 +76,7 @@
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>МВС отчёты</title>
-<meta name="app-build" content="2026-12-05-P">
+<meta name="app-build" content="2026-12-05-R">
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#101820">
 <!-- Подключение DaData для подсказок адресов (локально) -->
@@ -7069,6 +7069,7 @@ body.dark #termInfoModal .ti-title{color:#c39bd3}
   <button id="btnDaDataKey" style="color:#2980b9;">🔑 Ключ DaData (подсказки адресов)</button>
   <button id="btnDayRecap" style="color:#00897b;">🏁 Итог дня (карта и км)</button>
   <button id="btnOpenRoutePoints" style="color:#00897b;">🚗 Начальная и конечная точка</button>
+  <button id="btnToggleNewSlots" style="color:#6d4c9f;"></button>
   <button id="btnOpenFuel" style="color:#e67e22;">⛽ Расход бензина</button>
   <button id="btnOpenMaxGroups" style="color:#6c5ce7;">💬 Группы в MAX</button>
   <button id="btnForceUpdate" style="color:#2980b9;">🔄 Обновить приложение (очистить кэш)</button>
@@ -8260,8 +8261,8 @@ function getWorkingDaysStats(refDate = new Date()) {
 
 const ROUTE_KEY = 'routes_v2';
 const ROUTE_DAY_KEY = 'routes_last_day';
-const ROUTE_TIMES = [
-  // Новые слоты (с ноября) — вверху; старые пока оставлены
+const ROUTE_TIMES_ALL = [
+  // Слоты 10–14 и 14–18 пока отключены (включаются в меню ⋮ раздела «Итоги»); основные — по два часа
   { id: 't10_14', label: '10:00–14:00', group: 'new' },
   { id: 't14_18', label: '14:00–18:00', group: 'new' },
   { id: 't10_12', label: '10:00–12:00' },
@@ -8269,11 +8270,29 @@ const ROUTE_TIMES = [
   { id: 't14_16', label: '14:00–16:00' },
   { id: 't16_18', label: '16:00–18:00' },
 ];
+// Новые слоты показываются, если включены в меню, либо если в них уже есть встречи сегодня (чтобы ничего не спряталось)
+const ROUTE_NEW_SLOTS_ON = (function () {
+  try {
+    if (localStorage.getItem('show_new_slots') === '1') return true;
+    const st = JSON.parse(localStorage.getItem(ROUTE_KEY) || 'null');
+    if (st && st.lists && ((st.lists.t10_14 || []).length || (st.lists.t14_18 || []).length)) return true;
+  } catch (e) {}
+  return false;
+})();
+const ROUTE_TIMES = ROUTE_TIMES_ALL.filter(t => t.group !== 'new' || ROUTE_NEW_SLOTS_ON);
+if (!ROUTE_NEW_SLOTS_ON) {
+  document.querySelectorAll('[data-map-filter="t10_14"],[data-map-filter="t14_18"]').forEach(b => { b.style.display = 'none'; });
+}
 function getCurrentSlotId() {
   const h = new Date().getHours();
-  if (h >= 14 && h < 18) return 't14_18';
-  // До 14:00 и после 18:00 — по умолчанию первый новый слот
-  return 't10_14';
+  if (ROUTE_NEW_SLOTS_ON) {
+    if (h >= 14 && h < 18) return 't14_18';
+    return 't10_14';
+  }
+  if (h >= 16 && h < 18) return 't16_18';
+  if (h >= 14 && h < 16) return 't14_16';
+  if (h >= 12 && h < 14) return 't12_14';
+  return 't10_12';   // до 12:00 и после 18:00 — первый слот
 }
 function defaultRouteState() {
   const state = { lists: {} };
@@ -12899,6 +12918,7 @@ function recapEnsureModal() {
     '#dayRecapModal .dr-msg{padding:22px 10px;text-align:center;font-size:14px;opacity:.8}' +
     '#dayRecapModal .dr-note{font-size:11px;opacity:.6;line-height:1.35;margin-bottom:10px}' +
     '#dayRecapModal .dr-btn{width:100%;border:0;border-radius:14px;padding:13px;font:inherit;font-size:16px;font-weight:800;background:#27ae60;color:#fff;cursor:pointer}' +
+    '#dayRecapModal .leaflet-control-attribution{font-size:8px;line-height:1.2;opacity:.6;background:rgba(255,255,255,.45);padding:0 3px;border-radius:4px 0 0 0}' +
     '.dr-pin{width:26px;height:26px;border-radius:50%;background:#2980b9;color:#fff;font-weight:800;font-size:12px;display:flex;align-items:center;justify-content:center;border:2px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.4)}' +
     '.dr-pin.se{background:#27ae60;font-size:11px;width:30px}';
   document.head.appendChild(st);
@@ -12957,7 +12977,8 @@ async function dayRecapShow(snap) {
         const el = document.getElementById('drMap');
         if (!el || !window.L) return;
         if (_recapMap) { try { _recapMap.remove(); } catch (e) {} }
-        _recapMap = L.map(el, { zoomControl: false, attributionControl: true });
+        _recapMap = L.map(el, { zoomControl: false, attributionControl: false });
+        L.control.attribution({ prefix: false, position: 'bottomright' }).addTo(_recapMap);   // без ссылки Leaflet и флага; мелкая отметка OSM остаётся по лицензии данных
         L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(_recapMap);
         const line = L.polyline(r.route.line, { color: '#2980b9', weight: 5, opacity: .85 }).addTo(_recapMap);
         r.pts.forEach(pt => {
@@ -13006,6 +13027,17 @@ function dayRecapCheckPending() {
 }
 setTimeout(dayRecapCheckPending, 3500);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(dayRecapCheckPending, 1500); });
+(function () {
+  const b = document.getElementById('btnToggleNewSlots');
+  if (!b) return;
+  const on = localStorage.getItem('show_new_slots') === '1';
+  b.textContent = '🕒 Слоты 10–14 и 14–18: ' + (on ? 'включены' : 'выключены');
+  b.addEventListener('click', () => {
+    try { localStorage.setItem('show_new_slots', on ? '0' : '1'); } catch (e) {}
+    try { showToast(on ? 'Слоты 10–14 и 14–18 выключены' : 'Слоты 10–14 и 14–18 включены'); } catch (e) {}
+    setTimeout(() => location.reload(), 500);
+  });
+})();
 document.getElementById('btnDayRecap')?.addEventListener('click', () => {
   document.getElementById('menu3')?.classList.remove('show');
   vibro(10);
@@ -18676,10 +18708,11 @@ function showSoldSheet(item) {
 
 // ── Мини-презентация «Что нового» ──
 const RELEASES = [
-  { build: '2026-12-05-P', date: '5 декабря', title: 'Заметки и новые свайпы', slides: [
+  { build: '2026-12-05-R', date: '5 декабря', title: 'Заметки и новые свайпы', slides: [
     { tag: 'new', icon: '💾', title: 'Заметки по клиенту — 30 дней', text: 'Заметка из карточки запоминается по адресу и квартире. Когда этого клиента назначат снова, под полем заметки появится плашка с сохранённым текстом — «Подставить» вставит этаж, код домофона и остальное. Новые записи дописываются с датой, срок хранения продлевается при каждом использовании.' },
     { tag: 'imp', icon: '👆', title: 'Новые свайпы короткой карточки', text: 'Свайп вправо — «Ждёт», влево — «Готово». Если зажать карточку (телефон завибрирует): потянуть вверх — «НДЗ», вниз — «Удалить» (с кнопкой «Вернуть»).' },
     { tag: 'new', icon: '⬇️', title: 'Нижняя панель прячется при прокрутке', text: 'Листаешь список вниз — нижняя панель уезжает и освобождает место, потянул вверх или нажал на вкладку — возвращается. Плашка с данными за день в «Сегодня» остаётся на экране и опускается вниз.' },
+    { tag: 'imp', icon: '🕒', title: 'Слоты 10–14 и 14–18 убраны в меню', text: 'В «Активностях» остались только двухчасовые слоты. Блоки 10:00–14:00 и 14:00–18:00 можно вернуть в меню ⋮ раздела «Итоги» → «Слоты 10–14 и 14–18».' },
     { tag: 'new', icon: '⛄', title: 'Снеговик на заставке', text: 'Слева от ёлки стоит снеговик: он моргает, а раз в несколько секунд замахивается и кидает снежок прямо в экран. Когда снежок врезается, сверху начинают падать снежинки.' },
     { tag: 'new', icon: '🎄', title: 'Новогодняя заставка', text: 'На заставке — ёлка с 31 шариком по числу дней декабря: каждый день загорается ещё один, 31 декабря светятся все, а на верхушке зажигается звезда. Справа стоит синий персонаж в шарфе: пока до праздника далеко — он хмурится, ближе к Новому году смягчается, а в последний день улыбается в праздничном колпаке.' },
     { tag: 'new', icon: '🏁', title: 'Итог дня', text: 'После отправки вечернего отчёта открывается окно с картой маршрута за день: сколько километров проехали, сколько времени провели в дороге и средняя скорость. Открыть его можно в любой момент из меню ⋮ в «Итогах». Если вечером окно не посмотрели, оно само появится утром следующего дня.' },
