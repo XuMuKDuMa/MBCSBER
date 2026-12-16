@@ -76,7 +76,7 @@
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>МВС отчёты</title>
-<meta name="app-build" content="2026-12-05-U">
+<meta name="app-build" content="2026-12-05-V">
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#101820">
 <!-- Подключение DaData для подсказок адресов (локально) -->
@@ -8405,21 +8405,33 @@ const PIN_SVG = `<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" fil
 </svg>`;
 
 // ─── Выбор навигатора: Яндекс Карты или 2ГИС (настройка в меню ⋮ раздела «Итоги») ───
-function getNavApp() { try { return localStorage.getItem('nav_app') === '2gis' ? '2gis' : 'yandex'; } catch (e) { return 'yandex'; } }
-function navAppName() { return getNavApp() === '2gis' ? '2ГИС' : 'Яндекс Карты'; }
-// маршрут до адреса: Яндекс — «моё местоположение → адрес»; 2ГИС — маршрут по координатам адреса (если нашлись), иначе поиск
+function getNavMode() { try { const m = localStorage.getItem('nav_app'); return (m === '2gis' || m === '2gis_route') ? m : 'yandex'; } catch (e) { return 'yandex'; } }
+function getNavApp() { return getNavMode() === 'yandex' ? 'yandex' : '2gis'; }
+function navAppName() { const m = getNavMode(); return m === '2gis' ? '2ГИС (адрес)' : (m === '2gis_route' ? '2ГИС (маршрут, тест)' : 'Яндекс Карты'); }
+// Яндекс — «моё местоположение → адрес».
+// 2ГИС (адрес) — открывает адрес в 2ГИС, дальше жмёте «Маршрут» там (самый надёжный вариант).
+// 2ГИС (маршрут, тест) — пробует сразу построить маршрут по координатам через ссылку приложения dgis://; если приложение не открылось, падает на поиск адреса.
 async function navOpenTo(fullAddr) {
   const encoded = encodeURIComponent(fullAddr);
   if (getNavApp() === '2gis') {
-    let url = 'https://2gis.ru/search/' + encoded;
-    try {
-      const c = await geocodeAddress(fullAddr, true);      // [широта, долгота]
-      if (c && isFinite(c[0]) && isFinite(c[1])) url = 'https://2gis.ru/routeSearch/rsType/car/to/' + c[1] + ',' + c[0];
-    } catch (e) {}
-    window.open(url, '_blank');
-  } else {
-    window.open('https://yandex.ru/maps/?rtext=~' + encoded + '&rtt=auto', '_blank');
+    const searchUrl = 'https://2gis.ru/search/' + encoded;
+    if (getNavMode() === '2gis_route') {
+      try {
+        const c = await geocodeAddress(fullAddr, true);      // [широта, долгота]
+        if (c && isFinite(c[0]) && isFinite(c[1])) {
+          let left = false;
+          const onHide = () => { if (document.hidden) left = true; };
+          document.addEventListener('visibilitychange', onHide);
+          window.location.href = 'dgis://2gis.ru/routeSearch/rsType/car/to/' + c[1] + ',' + c[0];
+          setTimeout(() => { document.removeEventListener('visibilitychange', onHide); if (!left) window.open(searchUrl, '_blank'); }, 1600);
+          return;
+        }
+      } catch (e) {}
+    }
+    window.open(searchUrl, '_blank');
+    return;
   }
+  window.open('https://yandex.ru/maps/?rtext=~' + encoded + '&rtt=auto', '_blank');
 }
 // поиск адреса (без построения маршрута)
 function navOpenSearch(fullAddr) {
@@ -13147,7 +13159,8 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
     const paint = () => { nb.textContent = '🧭 Навигатор: ' + navAppName() + ' (сменить)'; };
     paint();
     nb.addEventListener('click', () => {
-      try { localStorage.setItem('nav_app', getNavApp() === '2gis' ? 'yandex' : '2gis'); } catch (e) {}
+      const order = ['yandex', '2gis', '2gis_route'];
+      try { localStorage.setItem('nav_app', order[(order.indexOf(getNavMode()) + 1) % order.length]); } catch (e) {}
       paint();
       try { showToast('🧭 Навигатор: ' + navAppName()); } catch (e) {}
     });
@@ -18842,13 +18855,13 @@ function showSoldSheet(item) {
 
 // ── Мини-презентация «Что нового» ──
 const RELEASES = [
-  { build: '2026-12-05-U', date: '5 декабря', title: 'Заметки и новые свайпы', slides: [
+  { build: '2026-12-05-V', date: '5 декабря', title: 'Заметки и новые свайпы', slides: [
     { tag: 'new', icon: '💾', title: 'Заметки по клиенту — 30 дней', text: 'Заметка из карточки запоминается по адресу и квартире. Когда этого клиента назначат снова, под полем заметки появится плашка с сохранённым текстом — «Подставить» вставит этаж, код домофона и остальное. Новые записи дописываются с датой, срок хранения продлевается при каждом использовании.' },
     { tag: 'imp', icon: '👆', title: 'Новые свайпы короткой карточки', text: 'Свайп вправо — «Ждёт», влево — «Готово». Если зажать карточку (телефон завибрирует): потянуть вверх — «НДЗ», вниз — «Удалить» (с кнопкой «Вернуть»).' },
     { tag: 'new', icon: '⬇️', title: 'Нижняя панель прячется при прокрутке', text: 'Листаешь список вниз — нижняя панель уезжает и освобождает место, потянул вверх или нажал на вкладку — возвращается. Плашка с данными за день в «Сегодня» остаётся на экране и опускается вниз.' },
     { tag: 'imp', icon: '✕', title: 'Крестик в меню «Итогов»', text: 'Когда меню ⋮ в «Итогах» открыто, слева от трёх точек появляется крестик — он закрывает меню.' },
     { tag: 'new', icon: '🚗', title: 'Время подъезда на карточке', text: 'В раскрытой карточке под адресом появилась строка «≈ 12 мин · 4,3 км от вас»: расчёт по дорогам от твоего текущего положения до адреса. Нажми на неё, чтобы пересчитать. Кнопку «Начать» убрали — она не использовалась.' },
-    { tag: 'new', icon: '🧭', title: 'Выбор навигатора', text: 'В меню ⋮ раздела «Итоги» можно выбрать, где открывать маршрут: Яндекс Карты или 2ГИС. Выбор действует для кнопок «Маршрут» в карточках, на карте и в списке активностей. Для маршрута слота в 2ГИС строится путь до первой точки.' },
+    { tag: 'new', icon: '🧭', title: 'Выбор навигатора', text: 'В меню ⋮ раздела «Итоги» навигатор переключается по кругу: Яндекс Карты → 2ГИС (адрес) → 2ГИС (маршрут, тест). В режиме «адрес» 2ГИС открывает адрес, а маршрут жмёшь уже в нём. «Маршрут, тест» пробует построить путь сразу. Для маршрута слота в 2ГИС берётся первая точка.' },
     { tag: 'imp', icon: '🕒', title: 'Слоты 10–14 и 14–18 убраны в меню', text: 'В «Активностях» остались только двухчасовые слоты. Блоки 10:00–14:00 и 14:00–18:00 можно вернуть в меню ⋮ раздела «Итоги» → «Слоты 10–14 и 14–18».' },
     { tag: 'new', icon: '⛄', title: 'Снеговик на заставке', text: 'Слева от ёлки стоит снеговик: он моргает, а раз в несколько секунд замахивается и кидает снежок прямо в экран. Когда снежок врезается, сверху начинают падать снежинки.' },
     { tag: 'new', icon: '🎄', title: 'Новогодняя заставка', text: 'На заставке — ёлка с 31 шариком по числу дней декабря: каждый день загорается ещё один, 31 декабря светятся все, а на верхушке зажигается звезда. Справа стоит синий персонаж в шарфе: пока до праздника далеко — он хмурится, ближе к Новому году смягчается, а в последний день улыбается в праздничном колпаке.' },
