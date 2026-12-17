@@ -76,7 +76,7 @@
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>МВС отчёты</title>
-<meta name="app-build" content="2026-12-05-V">
+<meta name="app-build" content="2026-12-05-W">
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#101820">
 <!-- Подключение DaData для подсказок адресов (локально) -->
@@ -9004,7 +9004,14 @@ const mvsClientNotes = (function () {
       item.phone4 = v;
       try { onChange(); } catch (e) {}
       if (v.length === 4) { save(item); try { if (card.__cnRefresh) card.__cnRefresh(); } catch (e) {}
-        setTimeout(() => { try { if (card.__cnChip && card.__cnChip.style.display !== 'none') card.__cnChip.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {} }, 60); }
+        setTimeout(() => { try {
+          const ch = card.__cnChip;
+          if (ch && ch.style.display !== 'none') {
+            // прокручиваем только если плашка реально не видна (над клавиатурой) — без анимации, чтобы не дёргать экран
+            const r = ch.getBoundingClientRect(), vh = (window.visualViewport ? window.visualViewport.height : window.innerHeight);
+            if (r.bottom > vh - 8 || r.top < 0) ch.scrollIntoView({ block: 'nearest', behavior: 'auto' });
+          }
+        } catch (e) {} }, 60); }
       else { try { if (card.__cnRefresh) card.__cnRefresh(); } catch (e) {} }
     });
     inp.addEventListener('blur', () => { try { onChange(); } catch (e) {} save(item); try { if (card.__cnRefresh) card.__cnRefresh(); } catch (e) {} });
@@ -9033,10 +9040,13 @@ const mvsClientNotes = (function () {
     function render() {
       const found = find(item), sig = sigOf();
       const cur = String(noteInput.value || '').trim();
-      if (!found || sig === dismissedSig) { chip.style.display = 'none'; return; }
+      if (!found || sig === dismissedSig) { chip.style.display = 'none'; chip.__sig = ''; return; }
       const list = found.entries.slice().reverse().filter(x => x.t !== cur);
-      if (!list.length) { chip.style.display = 'none'; return; }
+      if (!list.length) { chip.style.display = 'none'; chip.__sig = ''; return; }
       touch(found.keys);
+      const sigNow = sig + '#' + expanded + '#' + String(item.phone4 || '') + '#' + list.map(x => x.ts + ':' + x.t + ':' + (x.p || '')).join('|');
+      if (chip.__sig === sigNow && chip.style.display !== 'none') return;   // ничего не изменилось — не трогаем DOM (иначе мерцание)
+      chip.__sig = sigNow;
       chip.innerHTML = '';
       const h = document.createElement('div'); h.className = 'cn-h';
       const byPhone = list.some(x => x.src.has('p'));
@@ -16364,18 +16374,25 @@ setInterval(checkReminder, 60 * 1000);
     const h = vv ? vv.height : window.innerHeight;
     return baseline - h > Math.max(120, baseline * 0.18);
   }
+  let lastFocusIn = 0;
   function updateViewport() {
     const h = vv ? vv.height : window.innerHeight;
     if (keyboardLooksOpen()) {
       body.classList.add('kbd-open');
     } else {
+      // Клавиатура ещё выезжает после нажатия на поле: не снимаем класс, иначе панели «моргают» (вкл → выкл → вкл).
+      if (isTextField(document.activeElement) && Date.now() - lastFocusIn < 1400) {
+        clearTimeout(settleTimer);
+        settleTimer = setTimeout(updateViewport, 350);
+        return;
+      }
       // Не ждём blur: Android WebView часто оставляет поле в фокусе после скрытия клавиатуры.
       body.classList.remove('kbd-open');
       if (h > baseline) baseline = h;
     }
   }
   document.addEventListener('focusin', e => {
-    if (isTextField(e.target)) body.classList.add('kbd-open');
+    if (isTextField(e.target)) { lastFocusIn = Date.now(); body.classList.add('kbd-open'); }
   });
   document.addEventListener('focusout', () => {
     clearTimeout(settleTimer);
@@ -18501,6 +18518,7 @@ function refreshCardDrawer() {
       if (t === document) t = document.scrollingElement || document.documentElement;
       if (!t || t.nodeType !== 1) return;
       if (t.tagName === 'TEXTAREA' || t.tagName === 'INPUT') return;
+      if (document.body.classList.contains('kbd-open')) { last.set(t, t.scrollTop); acc = 0; return; }   // прокрутка из-за клавиатуры — панель не трогаем
       if (t.scrollHeight - t.clientHeight < 60) return;            // почти не прокручивается — игнор
       const top = t.scrollTop, prev = last.has(t) ? last.get(t) : top;
       last.set(t, top);
@@ -18855,10 +18873,11 @@ function showSoldSheet(item) {
 
 // ── Мини-презентация «Что нового» ──
 const RELEASES = [
-  { build: '2026-12-05-V', date: '5 декабря', title: 'Заметки и новые свайпы', slides: [
+  { build: '2026-12-05-W', date: '5 декабря', title: 'Заметки и новые свайпы', slides: [
     { tag: 'new', icon: '💾', title: 'Заметки по клиенту — 30 дней', text: 'Заметка из карточки запоминается по адресу и квартире. Когда этого клиента назначат снова, под полем заметки появится плашка с сохранённым текстом — «Подставить» вставит этаж, код домофона и остальное. Новые записи дописываются с датой, срок хранения продлевается при каждом использовании.' },
     { tag: 'imp', icon: '👆', title: 'Новые свайпы короткой карточки', text: 'Свайп вправо — «Ждёт», влево — «Готово». Если зажать карточку (телефон завибрирует): потянуть вверх — «НДЗ», вниз — «Удалить» (с кнопкой «Вернуть»).' },
     { tag: 'new', icon: '⬇️', title: 'Нижняя панель прячется при прокрутке', text: 'Листаешь список вниз — нижняя панель уезжает и освобождает место, потянул вверх или нажал на вкладку — возвращается. Плашка с данными за день в «Сегодня» остаётся на экране и опускается вниз.' },
+    { tag: 'imp', icon: '✨', title: 'Меньше мерцаний при вводе', text: 'Исправлено мерцание панелей при нажатии на поля заметки и номера в большой карточке: пока клавиатура выезжает, панели больше не включаются и выключаются, а плашка с найденной заметкой не перерисовывается без причины.' },
     { tag: 'imp', icon: '✕', title: 'Крестик в меню «Итогов»', text: 'Когда меню ⋮ в «Итогах» открыто, слева от трёх точек появляется крестик — он закрывает меню.' },
     { tag: 'new', icon: '🚗', title: 'Время подъезда на карточке', text: 'В раскрытой карточке под адресом появилась строка «≈ 12 мин · 4,3 км от вас»: расчёт по дорогам от твоего текущего положения до адреса. Нажми на неё, чтобы пересчитать. Кнопку «Начать» убрали — она не использовалась.' },
     { tag: 'new', icon: '🧭', title: 'Выбор навигатора', text: 'В меню ⋮ раздела «Итоги» навигатор переключается по кругу: Яндекс Карты → 2ГИС (адрес) → 2ГИС (маршрут, тест). В режиме «адрес» 2ГИС открывает адрес, а маршрут жмёшь уже в нём. «Маршрут, тест» пробует построить путь сразу. Для маршрута слота в 2ГИС берётся первая точка.' },
