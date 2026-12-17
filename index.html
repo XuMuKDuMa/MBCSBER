@@ -76,7 +76,7 @@
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>МВС отчёты</title>
-<meta name="app-build" content="2026-12-05-W">
+<meta name="app-build" content="2026-12-05-X">
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#101820">
 <!-- Подключение DaData для подсказок адресов (локально) -->
@@ -6750,6 +6750,17 @@ body.kbd-open #cardDrawer{-webkit-backdrop-filter:none!important;backdrop-filter
   background:linear-gradient(160deg,rgba(236,244,251,.97),rgba(224,240,235,.97))!important;transition:none!important}
 body.dark.kbd-open #cardDrawer{background:linear-gradient(160deg,rgba(30,44,62,.98),rgba(18,30,44,.98))!important}
 body.kbd-open #cardDrawerOverlay{transition:none!important}
+/* Мерцание при выезде клавиатуры: панель карточки всегда плотная (без «стекла» и blur), чтобы при появлении клавиатуры ничего не перекрашивалось,
+   а панели позади неё не анимируются, пока карточка открыта */
+#cardDrawer.open{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  background:linear-gradient(160deg,rgba(236,244,251,.985),rgba(224,240,235,.985))!important}
+body.dark #cardDrawer.open{background:linear-gradient(160deg,rgba(30,44,62,.99),rgba(18,30,44,.99))!important}
+#cardDrawerOverlay.show{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+body:has(#cardDrawer.open) .bottom-bar,
+body:has(#cardDrawer.open) .r1-totals,
+body:has(#cardDrawer.open) .actions,
+body:has(#cardDrawer.open) .r2-actions{transition:none!important}
+#cardDrawer.open .cd-body{scroll-behavior:auto!important}
 </style>
 
 <style id="h-features-style">
@@ -18873,11 +18884,11 @@ function showSoldSheet(item) {
 
 // ── Мини-презентация «Что нового» ──
 const RELEASES = [
-  { build: '2026-12-05-W', date: '5 декабря', title: 'Заметки и новые свайпы', slides: [
+  { build: '2026-12-05-X', date: '5 декабря', title: 'Заметки и новые свайпы', slides: [
     { tag: 'new', icon: '💾', title: 'Заметки по клиенту — 30 дней', text: 'Заметка из карточки запоминается по адресу и квартире. Когда этого клиента назначат снова, под полем заметки появится плашка с сохранённым текстом — «Подставить» вставит этаж, код домофона и остальное. Новые записи дописываются с датой, срок хранения продлевается при каждом использовании.' },
     { tag: 'imp', icon: '👆', title: 'Новые свайпы короткой карточки', text: 'Свайп вправо — «Ждёт», влево — «Готово». Если зажать карточку (телефон завибрирует): потянуть вверх — «НДЗ», вниз — «Удалить» (с кнопкой «Вернуть»).' },
     { tag: 'new', icon: '⬇️', title: 'Нижняя панель прячется при прокрутке', text: 'Листаешь список вниз — нижняя панель уезжает и освобождает место, потянул вверх или нажал на вкладку — возвращается. Плашка с данными за день в «Сегодня» остаётся на экране и опускается вниз.' },
-    { tag: 'imp', icon: '✨', title: 'Меньше мерцаний при вводе', text: 'Исправлено мерцание панелей при нажатии на поля заметки и номера в большой карточке: пока клавиатура выезжает, панели больше не включаются и выключаются, а плашка с найденной заметкой не перерисовывается без причины.' },
+    { tag: 'imp', icon: '✨', title: 'Меньше мерцаний при вводе', text: 'Исправлено мерцание в большой карточке при нажатии на любое поле, когда выезжает клавиатура: фон карточки больше не перекрашивается, панели позади неё не анимируются, а плашка с найденной заметкой не перерисовывается без причины.' },
     { tag: 'imp', icon: '✕', title: 'Крестик в меню «Итогов»', text: 'Когда меню ⋮ в «Итогах» открыто, слева от трёх точек появляется крестик — он закрывает меню.' },
     { tag: 'new', icon: '🚗', title: 'Время подъезда на карточке', text: 'В раскрытой карточке под адресом появилась строка «≈ 12 мин · 4,3 км от вас»: расчёт по дорогам от твоего текущего положения до адреса. Нажми на неё, чтобы пересчитать. Кнопку «Начать» убрали — она не использовалась.' },
     { tag: 'new', icon: '🧭', title: 'Выбор навигатора', text: 'В меню ⋮ раздела «Итоги» навигатор переключается по кругу: Яндекс Карты → 2ГИС (адрес) → 2ГИС (маршрут, тест). В режиме «адрес» 2ГИС открывает адрес, а маршрут жмёшь уже в нём. «Маршрут, тест» пробует построить путь сразу. Для маршрута слота в 2ГИС берётся первая точка.' },
