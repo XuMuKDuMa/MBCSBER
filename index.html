@@ -76,7 +76,7 @@
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>МВС отчёты</title>
-<meta name="app-build" content="2026-12-05-Z">
+<meta name="app-build" content="2026-12-18-A">
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#101820">
 <!-- Подключение DaData для подсказок адресов (локально) -->
@@ -6760,7 +6760,8 @@ body:has(#cardDrawer.open) .bottom-bar,
 body:has(#cardDrawer.open) .r1-totals,
 body:has(#cardDrawer.open) .actions,
 body:has(#cardDrawer.open) .r2-actions{transition:none!important}
-#cardDrawer.open .cd-body{scroll-behavior:auto!important}
+#cardDrawer.open .cd-body{scroll-behavior:auto!important;overflow-anchor:none}
+body.kbd-open #cardDrawer .cd-body{padding-bottom:var(--cd-kpad,55vh)!important}
 </style>
 
 <style id="h-features-style">
@@ -18456,6 +18457,7 @@ function openCardDrawer(item, timeId, label) {
   _cdState = { item, timeId, label };
   _cdOpenedAt = Date.now();
   renderCardDrawerBody();
+  try { cdSyncHeight(); } catch (e) {}
   void els.body.offsetHeight;   // принудительный расчёт раскладки до анимации
   els.overlay.classList.add('show');
   requestAnimationFrame(() => requestAnimationFrame(() => { if (_cdState) els.panel.classList.add('open'); }));
@@ -18477,6 +18479,43 @@ if (window.MutationObserver) {
   }).observe(document.body, { attributes: true, attributeFilter: ['class'], subtree: true });
 }
 setTimeout(() => { try { cloneCardStylesForDrawer(); ensureCardDrawer(); } catch (e) { console.warn('drawer prewarm', e); } }, 1500);
+// ═══ Большая карточка и клавиатура: панель не меняет высоту, к полю прокручиваем один раз ═══
+// Раньше панель сжималась вместе с клавиатурой каждый кадр её выезда, содержимое пересчитывало прокрутку (±20 px вверх-вниз) — это и мерцало.
+(function () {
+  const vv = window.visualViewport;
+  const panelEl = () => document.getElementById('cardDrawer');
+  function cdSyncHeight() {
+    const p = panelEl(); if (!p) return;
+    if (document.body.classList.contains('kbd-open')) return;      // пока клавиатура открыта — высоту не трогаем
+    const h = window.innerHeight;
+    p.style.setProperty('height', h + 'px', 'important');
+    p.style.setProperty('bottom', 'auto', 'important');
+    p.style.setProperty('--cd-kpad', Math.round(h * 0.55) + 'px');
+  }
+  window.cdSyncHeight = cdSyncHeight;
+  window.addEventListener('resize', cdSyncHeight);
+  new MutationObserver(cdSyncHeight).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  function fit(el) {
+    const p = panelEl(); if (!p || !p.contains(el)) return;
+    const body = p.querySelector('.cd-body'); if (!body) return;
+    const visBottom = vv ? vv.offsetTop + vv.height : window.innerHeight;
+    const r = el.getBoundingClientRect();
+    const need = r.bottom + 18 - visBottom;                         // поле ниже верхнего края клавиатуры
+    if (need > 0) body.scrollTop += need + 24;
+    else {
+      const headB = (p.querySelector('.cd-head') || p).getBoundingClientRect().bottom;
+      if (r.top < headB + 6) body.scrollTop -= (headB + 6 - r.top);
+    }
+  }
+  document.addEventListener('focusin', (e) => {
+    const t = e.target;
+    if (!t || !/^(INPUT|TEXTAREA)$/.test(t.tagName)) return;
+    const p = panelEl(); if (!p || !p.contains(t)) return;
+    // ждём, пока клавиатура доедет; проверки безопасны — прокручивают только если поле всё ещё закрыто
+    [160, 380, 700].forEach(ms => setTimeout(() => { try { if (document.activeElement === t) fit(t); } catch (err) {} }, ms));
+  });
+  setTimeout(cdSyncHeight, 0);
+})();
 function closeCardDrawer() {
   if (!_cdEls || !_cdState) return;
   try { if (document.activeElement && _cdEls.panel.contains(document.activeElement)) document.activeElement.blur(); } catch (e) {}
@@ -18884,7 +18923,7 @@ function showSoldSheet(item) {
 
 // ── Мини-презентация «Что нового» ──
 const RELEASES = [
-  { build: '2026-12-05-Z', date: '5 декабря', title: 'Заметки и новые свайпы', slides: [
+  { build: '2026-12-18-A', date: '5 декабря', title: 'Заметки и новые свайпы', slides: [
     { tag: 'new', icon: '💾', title: 'Заметки по клиенту — 30 дней', text: 'Заметка из карточки запоминается по адресу и квартире. Когда этого клиента назначат снова, под полем заметки появится плашка с сохранённым текстом — «Подставить» вставит этаж, код домофона и остальное. Новые записи дописываются с датой, срок хранения продлевается при каждом использовании.' },
     { tag: 'imp', icon: '👆', title: 'Новые свайпы короткой карточки', text: 'Свайп вправо — «Ждёт», влево — «Готово». Если зажать карточку (телефон завибрирует): потянуть вверх — «НДЗ», вниз — «Удалить» (с кнопкой «Вернуть»).' },
     { tag: 'new', icon: '⬇️', title: 'Нижняя панель прячется при прокрутке', text: 'Листаешь список вниз — нижняя панель уезжает и освобождает место, потянул вверх или нажал на вкладку — возвращается. Плашка с данными за день в «Сегодня» остаётся на экране и опускается вниз.' },
