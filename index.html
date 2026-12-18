@@ -76,7 +76,7 @@
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>МВС отчёты</title>
-<meta name="app-build" content="2026-12-05-X">
+<meta name="app-build" content="2026-12-05-Y">
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#101820">
 <!-- Подключение DaData для подсказок адресов (локально) -->
@@ -18884,7 +18884,7 @@ function showSoldSheet(item) {
 
 // ── Мини-презентация «Что нового» ──
 const RELEASES = [
-  { build: '2026-12-05-X', date: '5 декабря', title: 'Заметки и новые свайпы', slides: [
+  { build: '2026-12-05-Y', date: '5 декабря', title: 'Заметки и новые свайпы', slides: [
     { tag: 'new', icon: '💾', title: 'Заметки по клиенту — 30 дней', text: 'Заметка из карточки запоминается по адресу и квартире. Когда этого клиента назначат снова, под полем заметки появится плашка с сохранённым текстом — «Подставить» вставит этаж, код домофона и остальное. Новые записи дописываются с датой, срок хранения продлевается при каждом использовании.' },
     { tag: 'imp', icon: '👆', title: 'Новые свайпы короткой карточки', text: 'Свайп вправо — «Ждёт», влево — «Готово». Если зажать карточку (телефон завибрирует): потянуть вверх — «НДЗ», вниз — «Удалить» (с кнопкой «Вернуть»).' },
     { tag: 'new', icon: '⬇️', title: 'Нижняя панель прячется при прокрутке', text: 'Листаешь список вниз — нижняя панель уезжает и освобождает место, потянул вверх или нажал на вкладку — возвращается. Плашка с данными за день в «Сегодня» остаётся на экране и опускается вниз.' },
@@ -19955,7 +19955,8 @@ textarea.route-addr-input {
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',start,{once:true});
   else start();
-  window.addEventListener('resize',()=>document.querySelectorAll(SELECTOR).forEach(growSoon));
+  let _rw = window.innerWidth;   // клавиатура меняет только высоту — не пересчитываем поля на каждый кадр её выезда (это и мерцало)
+  window.addEventListener('resize',()=>{ if (window.innerWidth === _rw) return; _rw = window.innerWidth; document.querySelectorAll(SELECTOR).forEach(growSoon); });
 })();
 </script>
 
@@ -20065,7 +20066,8 @@ textarea.route-addr-input {
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', scan, { once: true });
   else scan();
-  window.addEventListener('resize', scan);
+  var _rw2 = window.innerWidth;
+  window.addEventListener('resize', function () { if (window.innerWidth === _rw2) return; _rw2 = window.innerWidth; scan(); });
   window.addEventListener('orientationchange', function () { setTimeout(scan, 180); });
 })();
 </script>
@@ -20176,7 +20178,8 @@ textarea.route-addr-input {
   } else {
     scan(document);
   }
-  window.addEventListener('resize', function () { scan(document); });
+  var _rw3 = window.innerWidth;
+  window.addEventListener('resize', function () { if (window.innerWidth === _rw3) return; _rw3 = window.innerWidth; scan(document); });
   window.addEventListener('orientationchange', function () { setTimeout(function () { scan(document); }, 180); });
 
   // Карточка раскрывается снятием класса .collapsed. Раньше в этот момент поля были display:none
