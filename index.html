@@ -76,7 +76,7 @@
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>МВС отчёты</title>
-<meta name="app-build" content="2026-12-19-A">
+<meta name="app-build" content="2026-12-19-B">
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#101820">
 <!-- Подключение DaData для подсказок адресов (локально) -->
@@ -9181,6 +9181,83 @@ const mvsEta = (function () {
   return { attach };
 })();
 
+/* ═══ Шпаргалка по ПДС (кнопка в каждой карточке) ═══ */
+function pdsCheatEnsure() {
+  let m = document.getElementById('pdsCheatModal');
+  if (m) return m;
+  const st = document.createElement('style');
+  st.textContent = '.pds-cheat-btn{margin-left:auto;border:0;border-radius:12px;padding:7px 12px;font:inherit;font-weight:800;font-size:13px;background:linear-gradient(135deg,#f6b73c,#ee8a22);color:#fff;box-shadow:0 2px 8px rgba(238,138,34,.35);cursor:pointer;-webkit-tap-highlight-color:transparent;white-space:nowrap}' +
+    '.pds-cheat-btn:active{transform:scale(.96)}' +
+    '#pdsCheatModal{position:fixed;inset:0;z-index:9600;display:none;align-items:flex-end;justify-content:center;background:rgba(10,16,24,.55)}' +
+    '#pdsCheatModal.show{display:flex}' +
+    '#pdsCheatModal .pc-sheet{width:100%;max-width:560px;max-height:92vh;display:flex;flex-direction:column;background:#fff;color:#1c2b39;border-radius:22px 22px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.35);animation:pcUp .35s cubic-bezier(.22,.9,.3,1)}' +
+    'body.dark #pdsCheatModal .pc-sheet{background:#17212b;color:#e8eef5}' +
+    '@keyframes pcUp{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}' +
+    '#pdsCheatModal .pc-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 8px}' +
+    '#pdsCheatModal .pc-title{font-size:19px;font-weight:800}' +
+    '#pdsCheatModal .pc-x{border:0;background:rgba(120,135,150,.2);color:inherit;width:34px;height:34px;border-radius:50%;font-size:16px;cursor:pointer}' +
+    '#pdsCheatModal .pc-goal{margin:0 16px 8px;padding:9px 12px;border-radius:12px;background:rgba(39,174,96,.15);font-size:13px;font-weight:700;color:#1e8449}' +
+    'body.dark #pdsCheatModal .pc-goal{color:#6fdc9b}' +
+    '#pdsCheatModal .pc-body{overflow:auto;padding:0 16px calc(16px + env(safe-area-inset-bottom,0px));-webkit-overflow-scrolling:touch}' +
+    '#pdsCheatModal details{border-radius:14px;background:rgba(120,135,150,.12);margin-bottom:8px;overflow:hidden}' +
+    '#pdsCheatModal summary{list-style:none;cursor:pointer;padding:12px 14px;font-weight:800;font-size:15px;display:flex;justify-content:space-between;align-items:center}' +
+    '#pdsCheatModal summary::-webkit-details-marker{display:none}' +
+    '#pdsCheatModal summary::after{content:"▾";opacity:.6;transition:transform .2s}' +
+    '#pdsCheatModal details[open] summary::after{transform:rotate(180deg)}' +
+    '#pdsCheatModal .pc-in{padding:0 14px 12px;font-size:14px;line-height:1.45}' +
+    '#pdsCheatModal .pc-in ul{margin:4px 0 4px 18px;padding:0}#pdsCheatModal .pc-in li{margin:4px 0}' +
+    '#pdsCheatModal .pc-say{margin:6px 0;padding:8px 10px;border-left:3px solid #ee8a22;background:rgba(238,138,34,.1);border-radius:0 10px 10px 0;font-style:italic}' +
+    '#pdsCheatModal .pc-q{font-weight:800;margin-top:8px}' +
+    '#pdsCheatModal .pc-warn{background:rgba(231,76,60,.1)}' +
+    '#pdsCheatModal .pc-foot{font-size:11px;opacity:.6;line-height:1.35;margin:6px 2px 0}';
+  document.head.appendChild(st);
+  m = document.createElement('div');
+  m.id = 'pdsCheatModal';
+  m.innerHTML =
+    '<div class="pc-sheet"><div class="pc-head"><div class="pc-title">💡 ПДС — шпаргалка</div><button class="pc-x" type="button" aria-label="Закрыть">✕</button></div>' +
+    '<div class="pc-goal">Цель: клиент открыл счёт и пополнил на 2000 ₽ = 1,0 УП</div>' +
+    '<div class="pc-body">' +
+    '<details open><summary>⭐ Сильные стороны</summary><div class="pc-in"><ul>' +
+    '<li><b>Государство доплачивает</b>: до 36 000 ₽ в год, до 10 лет. Размер зависит от дохода клиента. Деньги приходят в августе следующего года.</li>' +
+    '<li><b>Налоговый вычет 13%</b> с взносов — для тех, кто платит НДФЛ.</li>' +
+    '<li><b>Страховка 2,8 млн ₽</b> — взносы застрахованы.</li>' +
+    '<li><b>Инвестдоход</b> фонда идёт в копилку (процент не гарантирован).</li>' +
+    '<li><b>Массовый продукт</b>: больше 13 млн договоров, программу контролирует Банк России.</li>' +
+    '<li><b>Наследуется</b> и не тратится «на бегу».</li>' +
+    '<li><b>Порог входа маленький</b>: начать можно с 2000 ₽.</li></ul></div></details>' +
+    '<details><summary>🎯 Как заходить</summary><div class="pc-in">' +
+    '<div class="pc-q">3 вопроса за 20 секунд</div><ul><li>Вы работаете официально и платите налоги? (вычет)</li><li>Есть деньги, которые не трогаете годами?</li><li>Откладываете на пенсию, детей, квартиру?</li></ul>' +
+    '<div class="pc-q">Заход</div><div class="pc-say">«Пока оформляем, расскажу про программу от государства: вносите 2000 рублей, а государство доплачивает. Посчитать для вас?»</div>' +
+    '<div class="pc-q">Расчёт на пальцах</div><div class="pc-say">«3000 в месяц — это 36 000 в год. Государство добавляет столько же (при доходе до 80 тысяч), плюс вычет почти 5 тысяч. Подстройте цифры под клиента.»</div>' +
+    '<div class="pc-q">Малый шаг</div><div class="pc-say">«Давайте начнём с 2000, посмотрите, как работает. Остальное — когда удобно.»</div>' +
+    '<div class="pc-q">Закрытие</div><div class="pc-say">«Открываем счёт — пять минут, и сразу пополним на 2000, чтобы доплата начала работать.»</div>' +
+    '<div class="pc-q">Семья</div><div class="pc-say">«А для детей или родителей? Отличный подарок на будущее.»</div></div></details>' +
+    '<details><summary>🗣 Возражения</summary><div class="pc-in">' +
+    '<div class="pc-q">«Деньги заморожены»</div><div class="pc-say">«Да, программа долгая. Поэтому кладём только то, что точно не нужно. Для текущих трат — вклады, у ПДС другая задача.»</div>' +
+    '<div class="pc-q">«Не доверяю фондам»</div><div class="pc-say">«Взносы застрахованы на 2,8 млн, программу контролирует Банк России.»</div>' +
+    '<div class="pc-q">«Какая доходность?»</div><div class="pc-say">«Процент гарантировать нельзя — фонд инвестирует. Но доплату государства и вычет вы получаете независимо от этого.»</div>' +
+    '<div class="pc-q">«Мало денег»</div><div class="pc-say">«Поэтому начните с 2000. Доплата работает и на небольших взносах, сумму потом можно менять.»</div>' +
+    '<div class="pc-q">«Подумаю»</div><div class="pc-say">«Конечно. Давайте откроем сегодня с минимумом, сумму решите потом — так не пропадёт год доплаты.»</div></div></details>' +
+    '<details><summary>👥 Кому предлагать</summary><div class="pc-in"><ul>' +
+    '<li>Официально работающим (вычет и доплата работают сразу).</li><li>30–50 лет, думают о пенсии и детях.</li><li>Есть свободные деньги на вкладах или картах.</li><li>Пришли за вкладом или накоплениями.</li></ul></div></details>' +
+    '<details class="pc-warn"><summary>⚠️ Честно клиенту</summary><div class="pc-in"><ul>' +
+    '<li>Не обещайте конкретный доход: фонд только прогнозирует.</li>' +
+    '<li>Скажите про срок: деньги рассчитаны на долгий срок (при вступлении в 2026-м ближайшая выплата по сроку — 2041 год), досрочно — только в особых случаях.</li>' +
+    '<li>Доплата государства приходит не сразу: в августе года, следующего за годом взносов.</li>' +
+    '<li>Размер доплаты зависит от дохода клиента.</li></ul></div></details>' +
+    '<div class="pc-foot">Условия могут меняться и отличаются у фондов — сверяйтесь с внутренними материалами банка. Это справочная шпаргалка, не персональная рекомендация.</div>' +
+    '</div></div>';
+  m.addEventListener('click', e => { if (e.target === m || e.target.closest('.pc-x')) m.classList.remove('show'); });
+  document.body.appendChild(m);
+  return m;
+}
+function openPdsCheat() {
+  try { vibro(10); } catch (e) {}
+  const m = pdsCheatEnsure();
+  m.classList.add('show');
+  const b = m.querySelector('.pc-body'); if (b) b.scrollTop = 0;
+}
+
 function buildRouteCard(item, timeId, timeLabel, forceExpanded) {
   const card = document.createElement('div');
   card.__routeItem = item;
@@ -10083,6 +10160,13 @@ startBtn.addEventListener('click', (e) => {
 });
   startBtn.addEventListener('touchstart', (e) => e.stopPropagation(), { passive: true });
   // кнопка «Начать» больше не показывается — не используется (statusLine.appendChild(startBtn) убран)
+  // вместо неё — шпаргалка по ПДС
+  const pdsBtn = document.createElement('button');
+  pdsBtn.type = 'button'; pdsBtn.className = 'pds-cheat-btn'; pdsBtn.textContent = '💡 ПДС';
+  ['pointerdown', 'touchstart', 'mousedown'].forEach(t => pdsBtn.addEventListener(t, e => e.stopPropagation(), { passive: true }));
+  pdsBtn.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); openPdsCheat(); });
+  try { pdsCheatEnsure(); } catch (e) {}
+  statusLine.appendChild(pdsBtn);
 }
 
 // Причина недоставки — хранится в карточке и автоматически попадает в отчёт.
@@ -18946,10 +19030,11 @@ function showSoldSheet(item) {
 
 // ── Мини-презентация «Что нового» ──
 const RELEASES = [
-  { build: '2026-12-19-A', date: '5 декабря', title: 'Заметки и новые свайпы', slides: [
+  { build: '2026-12-19-B', date: '5 декабря', title: 'Заметки и новые свайпы', slides: [
     { tag: 'new', icon: '💾', title: 'Заметки по клиенту — 30 дней', text: 'Заметка из карточки запоминается по адресу и квартире. Когда этого клиента назначат снова, под полем заметки появится плашка с сохранённым текстом — «Подставить» вставит этаж, код домофона и остальное. Новые записи дописываются с датой, срок хранения продлевается при каждом использовании.' },
     { tag: 'imp', icon: '👆', title: 'Новые свайпы короткой карточки', text: 'Свайп вправо — «Ждёт», влево — «Готово». Если зажать карточку (телефон завибрирует): потянуть вверх — «НДЗ», вниз — «Удалить» (с кнопкой «Вернуть»).' },
     { tag: 'new', icon: '⬇️', title: 'Нижняя панель прячется при прокрутке', text: 'Листаешь список вниз — нижняя панель уезжает и освобождает место, потянул вверх или нажал на вкладку — возвращается. Плашка с данными за день в «Сегодня» остаётся на экране и опускается вниз.' },
+    { tag: 'new', icon: '💡', title: 'Шпаргалка по ПДС', text: 'В каждой карточке в строке статуса появилась кнопка «💡 ПДС». Она открывает шпаргалку: сильные стороны программы, как заходить, готовые фразы, ответы на возражения, кому предлагать и что честно сказать клиенту.' },
     { tag: 'new', icon: '📋', title: 'Список адресов в «Итоге дня»', text: 'Рядом с кнопкой «Закрыть» появилась кнопка «Список адресов»: все адреса за день по порядку с теми же номерами, что на карте. Тап по адресу показывает его на карте, кнопка «Карта» возвращает обратно.' },
     { tag: 'imp', icon: '✨', title: 'Меньше мерцаний при вводе', text: 'Исправлено мерцание в большой карточке при нажатии на любое поле, когда выезжает клавиатура: фон карточки больше не перекрашивается, панели позади неё не анимируются, а плашка с найденной заметкой не перерисовывается без причины.' },
     { tag: 'imp', icon: '✕', title: 'Крестик в меню «Итогов»', text: 'Когда меню ⋮ в «Итогах» открыто, слева от трёх точек появляется крестик — он закрывает меню.' },
