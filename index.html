@@ -76,7 +76,7 @@
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>МВС отчёты</title>
-<meta name="app-build" content="2026-12-19-B">
+<meta name="app-build" content="2026-12-19-C">
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#101820">
 <!-- Подключение DaData для подсказок адресов (локально) -->
@@ -957,7 +957,7 @@ body.dark .btn-expand-fd:active {
   transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.15s, bottom 0.34s cubic-bezier(.22,.8,.25,1);
   -webkit-tap-highlight-color: transparent;
 }
-body.nav-scrolled .r1-totals { bottom: calc(14px + env(safe-area-inset-bottom, 0)); }
+body.nav-scrolled .r1-totals { bottom: calc(26px + env(safe-area-inset-bottom, 0)); }
 .r1-totals:active {
   transform: scale(0.98);
   background: rgba(255, 255, 255, 0.85);
@@ -18665,32 +18665,79 @@ function refreshCardDrawer() {
 // ═══════════════════════════════════════════════
 //  Проверка обновлений приложения + уведомления
 // ═══════════════════════════════════════════════
-// ─── Нижняя панель прячется при прокрутке вниз и возвращается при прокрутке вверх ───
+// ─── Нижняя панель: прячется при прокрутке вниз, но всегда возвращается (6 страховок, чтобы не «застревала») ───
 (function () {
+  const body = document.body;
   const last = new WeakMap();
-  let acc = 0, lastTarget = null;
+  let acc = 0, lastTarget = null, idleTimer = null;
+  const IDLE_MS = 3000;
+  function peek() {
+    let p = document.getElementById('navPeek');
+    if (p) return p;
+    const st = document.createElement('style');
+    st.textContent = '#navPeek{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:130px;height:22px;display:none;align-items:flex-end;justify-content:center;padding-bottom:6px;z-index:1200;cursor:pointer;-webkit-tap-highlight-color:transparent}' +
+      '#navPeek i{display:block;width:48px;height:5px;border-radius:3px;background:rgba(120,135,150,.75);box-shadow:0 0 0 1px rgba(255,255,255,.25)}' +
+      'body.nav-scrolled #navPeek{display:flex}' +
+      'body.kbd-open #navPeek,body:has(#cardDrawer.open) #navPeek{display:none !important}';
+    document.head.appendChild(st);
+    p = document.createElement('div'); p.id = 'navPeek'; p.setAttribute('aria-label', 'Показать панель'); p.innerHTML = '<i></i>';
+    p.addEventListener('click', () => showNav());
+    body.appendChild(p);
+    return p;
+  }
+  function showNav() {
+    clearTimeout(idleTimer); idleTimer = null; acc = 0;
+    body.classList.remove('nav-scrolled');
+  }
+  function hideNav() {
+    peek();
+    body.classList.add('nav-scrolled');
+    armIdle();
+  }
+  // 1) нет прокрутки 3 секунды — панель возвращается сама
+  function armIdle() {
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(showNav, IDLE_MS);
+  }
+  window.mvsShowNav = showNav;
   document.addEventListener('scroll', function (e) {
     try {
       let t = e.target;
       if (t === document) t = document.scrollingElement || document.documentElement;
       if (!t || t.nodeType !== 1) return;
       if (t.tagName === 'TEXTAREA' || t.tagName === 'INPUT') return;
-      if (document.body.classList.contains('kbd-open')) { last.set(t, t.scrollTop); acc = 0; return; }   // прокрутка из-за клавиатуры — панель не трогаем
-      if (t.scrollHeight - t.clientHeight < 60) return;            // почти не прокручивается — игнор
+      if (body.classList.contains('kbd-open')) { last.set(t, t.scrollTop); acc = 0; return; }   // прокрутка из-за клавиатуры — панель не трогаем
+      // 2) экран почти не прокручивается — прятать нечего, панель на месте
+      if (t.scrollHeight - t.clientHeight < 60) { if (body.classList.contains('nav-scrolled')) showNav(); return; }
       const top = t.scrollTop, prev = last.has(t) ? last.get(t) : top;
       last.set(t, top);
       if (t !== lastTarget) { lastTarget = t; acc = 0; }
       const d = top - prev;
-      if (top < 24) { document.body.classList.remove('nav-scrolled'); acc = 0; return; }
+      // 3) верх списка или самый низ — панель возвращается
+      if (top < 24 || top + t.clientHeight >= t.scrollHeight - 40) { showNav(); return; }
       acc = (acc * d >= 0) ? acc + d : d;                          // копим путь в одном направлении
-      if (acc > 14) document.body.classList.add('nav-scrolled');
-      else if (acc < -10) document.body.classList.remove('nav-scrolled');
+      if (acc > 14) { if (!body.classList.contains('nav-scrolled')) hideNav(); else armIdle(); }
+      else if (acc < -10) showNav();
+      else if (body.classList.contains('nav-scrolled')) armIdle();
     } catch (err) {}
   }, { passive: true, capture: true });
-  // при переключении вкладок панель всегда возвращается
+  // 4) переключение вкладки / закрытие клавиатуры или карточки — панель всегда возвращается
+  let lastTab = (body.className.match(/tab-\d/) || [''])[0], lastKbd = body.classList.contains('kbd-open');
+  new MutationObserver(() => {
+    const tab = (body.className.match(/tab-\d/) || [''])[0], kbd = body.classList.contains('kbd-open');
+    if (tab !== lastTab || (lastKbd && !kbd)) showNav();
+    lastTab = tab; lastKbd = kbd;
+  }).observe(body, { attributes: true, attributeFilter: ['class'] });
   document.addEventListener('click', function (e) {
-    try { if (e.target.closest && e.target.closest('.bb-item')) document.body.classList.remove('nav-scrolled'); } catch (err) {}
+    try { if (e.target.closest && e.target.closest('.bb-item')) showNav(); } catch (err) {}
   }, true);
+  // 5) свайп вверх от нижнего края экрана
+  let ty0 = null;
+  document.addEventListener('touchstart', e => { const t = e.touches[0]; ty0 = (t && t.clientY > window.innerHeight - 36) ? t.clientY : null; }, { passive: true });
+  document.addEventListener('touchmove', e => { if (ty0 == null) return; const t = e.touches[0]; if (t && ty0 - t.clientY > 22) { ty0 = null; showNav(); } }, { passive: true });
+  // 6) вернулись в приложение / закрыли окно итога — панель на месте
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') showNav(); });
+  window.addEventListener('pageshow', showNav);
 })();
 
 const APP_BUILD = (document.querySelector('meta[name="app-build"]') || {}).content || '';
@@ -19030,10 +19077,11 @@ function showSoldSheet(item) {
 
 // ── Мини-презентация «Что нового» ──
 const RELEASES = [
-  { build: '2026-12-19-B', date: '5 декабря', title: 'Заметки и новые свайпы', slides: [
+  { build: '2026-12-19-C', date: '5 декабря', title: 'Заметки и новые свайпы', slides: [
     { tag: 'new', icon: '💾', title: 'Заметки по клиенту — 30 дней', text: 'Заметка из карточки запоминается по адресу и квартире. Когда этого клиента назначат снова, под полем заметки появится плашка с сохранённым текстом — «Подставить» вставит этаж, код домофона и остальное. Новые записи дописываются с датой, срок хранения продлевается при каждом использовании.' },
     { tag: 'imp', icon: '👆', title: 'Новые свайпы короткой карточки', text: 'Свайп вправо — «Ждёт», влево — «Готово». Если зажать карточку (телефон завибрирует): потянуть вверх — «НДЗ», вниз — «Удалить» (с кнопкой «Вернуть»).' },
     { tag: 'new', icon: '⬇️', title: 'Нижняя панель прячется при прокрутке', text: 'Листаешь список вниз — нижняя панель уезжает и освобождает место, потянул вверх или нажал на вкладку — возвращается. Плашка с данными за день в «Сегодня» остаётся на экране и опускается вниз.' },
+    { tag: 'imp', icon: '⬆️', title: 'Нижняя панель больше не пропадает', text: 'Если панель уехала при прокрутке, она вернётся сама: через 3 секунды без прокрутки, в конце или начале списка, при смене вкладки, закрытии клавиатуры. Вернуть её сразу можно нажатием на серую полоску внизу экрана или свайпом вверх от нижнего края.' },
     { tag: 'new', icon: '💡', title: 'Шпаргалка по ПДС', text: 'В каждой карточке в строке статуса появилась кнопка «💡 ПДС». Она открывает шпаргалку: сильные стороны программы, как заходить, готовые фразы, ответы на возражения, кому предлагать и что честно сказать клиенту.' },
     { tag: 'new', icon: '📋', title: 'Список адресов в «Итоге дня»', text: 'Рядом с кнопкой «Закрыть» появилась кнопка «Список адресов»: все адреса за день по порядку с теми же номерами, что на карте. Тап по адресу показывает его на карте, кнопка «Карта» возвращает обратно.' },
     { tag: 'imp', icon: '✨', title: 'Меньше мерцаний при вводе', text: 'Исправлено мерцание в большой карточке при нажатии на любое поле, когда выезжает клавиатура: фон карточки больше не перекрашивается, панели позади неё не анимируются, а плашка с найденной заметкой не перерисовывается без причины.' },
