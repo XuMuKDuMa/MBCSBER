@@ -76,7 +76,7 @@
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>МВС отчёты</title>
-<meta name="app-build" content="2026-12-24-D">
+<meta name="app-build" content="2026-12-25-A">
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#101820">
 <!-- Подключение DaData для подсказок адресов (локально) -->
@@ -9300,13 +9300,75 @@ function openPremCheat() {
   m.querySelector('.pc-body').scrollTop = 0;
 }
 
+function openTeenCheat() {
+  let m = document.getElementById('teenModal');
+  if (!m) {
+    pdsCheatEnsure();
+    const src = Array.from(document.querySelectorAll('style')).find(x => x.textContent.indexOf('#pdsCheatModal .pc-sheet') >= 0);
+    const st = document.createElement('style');
+    st.textContent = src.textContent.split('#pdsCheatModal').join('#teenModal');
+    document.head.appendChild(st);
+    m = document.createElement('div');
+    m.id = 'teenModal';
+    m.innerHTML = "<div class=\"pc-sheet\"><div class=\"pc-head\"><div class=\"pc-title\">🧒 Карта подростку 14–17</div><button class=\"pc-x\" type=\"button\" aria-label=\"Закрыть\">✕</button></div><div class=\"pc-body\"><details open><summary>✅ Два условия выдачи</summary><div class=\"pc-in\"><ul><li>Связка «родитель–ребёнок»: через СБОЛ.про или Госуслуги.</li><li>Согласие родителя в приложении СберБанк Онлайн.</li></ul></div></details><details><summary>❓ Связка есть, а выдать нельзя</summary><div class=\"pc-in\"><ul><li>Проверить оба условия: и связку, и согласие родителя.</li></ul></div></details><details><summary>❓ Родитель не видит, где дать согласие</summary><div class=\"pc-in\"><ul><li>Показать родителю QR-код: переход откроется сразу.</li><li>Или в поиске Ассистента ввести «Разрешить ребёнку оформлять счета и карты».</li></ul></div></details><details><summary>❓ Согласие дано, а выдать всё равно нельзя</summary><div class=\"pc-in\"><ul><li>Выйти из сессии и заново зайти в профиль подростка, чтобы согласие подтянулось.</li><li>При выдаче карты выбрать текущий счёт, если он доступен.</li></ul></div></details><details><summary>❓ Ребёнка нет в связке или ошибка Госуслуг</summary><div class=\"pc-in\"><ul><li>Зайти в профиль ребёнка на Госуслугах и обновить его данные.</li><li>В первую очередь внести актуальные паспорт и СНИЛС.</li></ul></div></details><div class=\"pc-foot\">По памятке для менеджера выездного сервиса.</div></div></div>";
+    m.addEventListener('click', e => { if (e.target === m || e.target.closest('.pc-x')) m.classList.remove('show'); });
+    document.body.appendChild(m);
+  }
+  m.classList.add('show');
+  m.querySelector('.pc-body').scrollTop = 0;
+}
+
+// Плавающая лампочка: можно перетащить, место запоминается
+(function tipFab() {
+  const make = () => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.id = 'tipFab'; b.textContent = '💡';
+    b.setAttribute('aria-label', 'Шпаргалки');
+    b.style.cssText = 'position:fixed;right:14px;bottom:calc(196px + env(safe-area-inset-bottom,0px));z-index:9500;width:48px;height:48px;border-radius:50%;border:0;background:#ffc107;font-size:24px;box-shadow:0 5px 18px #0005;touch-action:none';
+    const place = (x, y) => {
+      b.style.left = Math.max(4, Math.min(innerWidth - 52, x)) + 'px';
+      b.style.top = Math.max(50, Math.min(innerHeight - 100, y)) + 'px';
+      b.style.right = b.style.bottom = 'auto';
+    };
+    let from = null, moved = false;
+    b.addEventListener('pointerdown', e => {
+      e.stopPropagation();
+      const r = b.getBoundingClientRect();
+      from = { x: e.clientX, y: e.clientY, l: r.left, t: r.top }; moved = false;
+      b.setPointerCapture(e.pointerId);
+    });
+    b.addEventListener('pointermove', e => {
+      if (!from) return;
+      const dx = e.clientX - from.x, dy = e.clientY - from.y;
+      if (Math.abs(dx) + Math.abs(dy) > 8) moved = true;
+      if (moved) place(from.l + dx, from.t + dy);
+    });
+    const end = () => {
+      if (from && moved) try { localStorage.setItem('tip_fab_pos', JSON.stringify([parseFloat(b.style.left), parseFloat(b.style.top)])); } catch (e) {}
+      from = null;
+    };
+    b.addEventListener('pointerup', end);
+    b.addEventListener('pointercancel', end);
+    ['touchstart', 'mousedown'].forEach(t => b.addEventListener(t, e => e.stopPropagation(), { passive: true }));
+    b.addEventListener('click', e => { e.stopPropagation(); if (!moved) openTipMenu(); moved = false; });
+    document.body.appendChild(b);
+    try { const p = JSON.parse(localStorage.getItem('tip_fab_pos')); if (p) place(p[0], p[1]); } catch (e) {}
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', make); else make();
+})();
+
 function openTipMenu() {
   try { vibro(10); } catch (e) {}
   const m = document.createElement('div');
   m.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;padding:16px 16px calc(24px + env(safe-area-inset-bottom,0px))';
   const box = document.createElement('div');
   box.style.cssText = 'width:100%;max-width:420px;display:flex;flex-direction:column;gap:10px';
-  [['💰 ПДС', openPdsCheat, '#2e7d32'], ['👑 Премьер', openPremCheat, '#ad1457'], ['Отмена', null, '#555']].forEach(([text, open, color]) => {
+  [['Продукты'], ['💰 ПДС', openPdsCheat, '#2e7d32'], ['👑 Премьер', openPremCheat, '#ad1457'], ['Встречи'], ['🧒 Карта подростку 14–17', openTeenCheat, '#1565c0'], ['Отмена', null, '#555']].forEach(([text, open, color]) => {
+    if (!color) {
+      const h = document.createElement('div');
+      h.textContent = text; h.style.cssText = 'color:#fff;font-size:13px;font-weight:700;padding-left:4px';
+      box.appendChild(h); return;
+    }
     const b = document.createElement('button');
     b.type = 'button'; b.textContent = text;
     b.style.cssText = 'padding:16px;border:0;border-radius:14px;font-size:17px;font-weight:700;color:#fff;background:' + color;
@@ -10227,13 +10289,6 @@ startBtn.addEventListener('click', (e) => {
   ['pointerdown', 'touchstart', 'mousedown'].forEach(t => pdsBtn.addEventListener(t, e => e.stopPropagation(), { passive: true }));
   pdsBtn.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); openPdsCheat(); });
   try { pdsCheatEnsure(); } catch (e) {}
-  const tipBtn = document.createElement('button');
-  tipBtn.type = 'button'; tipBtn.className = 'pds-cheat-btn'; tipBtn.textContent = '💡';
-  tipBtn.setAttribute('aria-label', 'Шпаргалки');
-  tipBtn.style.fontSize = '20px';
-  ['pointerdown', 'touchstart', 'mousedown'].forEach(t => tipBtn.addEventListener(t, e => e.stopPropagation(), { passive: true }));
-  tipBtn.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); openTipMenu(); });
-  statusLine.appendChild(tipBtn);
 }
 
 // Причина недоставки — хранится в карточке и автоматически попадает в отчёт.
@@ -19150,6 +19205,10 @@ function showSoldSheet(item) {
 
 // ── Мини-презентация «Что нового» ──
 const RELEASES = [
+  { build: '2026-12-25-A', date: '25 декабря', title: 'Плавающая лампочка', slides: [
+    { tag: 'new', icon: '💡', title: 'Шпаргалки всегда под рукой', text: 'Плавающая 💡: продукты и встречи. Кнопку можно перетащить.' },
+    { tag: 'new', icon: '🧒', title: 'Карта подростку', text: 'Что делать, если выдача 14–17 лет не проходит.' }
+  ] },
   { build: '2026-12-24-D', date: '24 декабря', title: 'Лампочка со шпаргалками', slides: [
     { tag: 'new', icon: '💡', title: 'Одна кнопка', text: 'Нажмите 💡 в карточке и выберите «ПДС» или «Премьер».' }
   ] },
