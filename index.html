@@ -76,7 +76,7 @@
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>МВС отчёты</title>
-<meta name="app-build" content="2026-12-24-C">
+<meta name="app-build" content="2026-12-24-D">
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#101820">
 <!-- Подключение DaData для подсказок адресов (локально) -->
@@ -9300,6 +9300,25 @@ function openPremCheat() {
   m.querySelector('.pc-body').scrollTop = 0;
 }
 
+function openTipMenu() {
+  try { vibro(10); } catch (e) {}
+  const m = document.createElement('div');
+  m.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;padding:16px 16px calc(24px + env(safe-area-inset-bottom,0px))';
+  const box = document.createElement('div');
+  box.style.cssText = 'width:100%;max-width:420px;display:flex;flex-direction:column;gap:10px';
+  [['💰 ПДС', openPdsCheat, '#2e7d32'], ['👑 Премьер', openPremCheat, '#ad1457'], ['Отмена', null, '#555']].forEach(([text, open, color]) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = text;
+    b.style.cssText = 'padding:16px;border:0;border-radius:14px;font-size:17px;font-weight:700;color:#fff;background:' + color;
+    b.addEventListener('click', () => { m.remove(); if (open) open(); });
+    box.appendChild(b);
+  });
+  m.appendChild(box);
+  ['pointerdown', 'touchstart', 'mousedown'].forEach(t => m.addEventListener(t, e => e.stopPropagation(), { passive: true }));
+  m.addEventListener('click', (e) => { e.stopPropagation(); if (e.target === m) m.remove(); });
+  document.body.appendChild(m);
+}
+
 function buildRouteCard(item, timeId, timeLabel, forceExpanded) {
   const card = document.createElement('div');
   card.__routeItem = item;
@@ -10208,13 +10227,13 @@ startBtn.addEventListener('click', (e) => {
   ['pointerdown', 'touchstart', 'mousedown'].forEach(t => pdsBtn.addEventListener(t, e => e.stopPropagation(), { passive: true }));
   pdsBtn.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); openPdsCheat(); });
   try { pdsCheatEnsure(); } catch (e) {}
-  statusLine.appendChild(pdsBtn);
-  const premBtn = document.createElement('button');
-  premBtn.type = 'button'; premBtn.className = 'pds-cheat-btn'; premBtn.textContent = '👑 Премьер';
-  premBtn.style.cssText = 'margin-left:6px;background:linear-gradient(135deg,#e91e63,#ad1457)';
-  ['pointerdown', 'touchstart', 'mousedown'].forEach(t => premBtn.addEventListener(t, e => e.stopPropagation(), { passive: true }));
-  premBtn.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); openPremCheat(); });
-  statusLine.appendChild(premBtn);
+  const tipBtn = document.createElement('button');
+  tipBtn.type = 'button'; tipBtn.className = 'pds-cheat-btn'; tipBtn.textContent = '💡';
+  tipBtn.setAttribute('aria-label', 'Шпаргалки');
+  tipBtn.style.fontSize = '20px';
+  ['pointerdown', 'touchstart', 'mousedown'].forEach(t => tipBtn.addEventListener(t, e => e.stopPropagation(), { passive: true }));
+  tipBtn.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); openTipMenu(); });
+  statusLine.appendChild(tipBtn);
 }
 
 // Причина недоставки — хранится в карточке и автоматически попадает в отчёт.
@@ -19131,6 +19150,9 @@ function showSoldSheet(item) {
 
 // ── Мини-презентация «Что нового» ──
 const RELEASES = [
+  { build: '2026-12-24-D', date: '24 декабря', title: 'Лампочка со шпаргалками', slides: [
+    { tag: 'new', icon: '💡', title: 'Одна кнопка', text: 'Нажмите 💡 в карточке и выберите «ПДС» или «Премьер».' }
+  ] },
   { build: '2026-12-24-C', date: '24 декабря', title: 'Премьер: подробности', slides: [
     { tag: 'new', icon: '🐾', title: 'Рестораны, такси, залы, питомцы', text: 'Четыре новых раздела в шпаргалке «Премьер».' }
   ] },
