@@ -76,7 +76,7 @@
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>МВС отчёты</title>
-<meta name="app-build" content="2026-12-26-F">
+<meta name="app-build" content="2026-12-26-I">
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#101820">
 <!-- Подключение DaData для подсказок адресов (локально) -->
@@ -19813,6 +19813,76 @@ body:not(.dark) #screen4 .route-card .route-note-input::placeholder {
       fly.addEventListener('animationiteration', onCycle);
     }
   } catch (e) { console.warn('ny splash error', e); }
+})();
+</script>
+<script id="ny-holiday-only">
+/* Праздничная заставка до 11.01.2027, потом сама вернётся обычная */
+(function(){
+  const splash = document.getElementById('mvsLiquidSplash');
+  const now = new Date();
+  if (!splash || now >= new Date(2027, 0, 11)) return;
+  const left = Math.round((new Date(2027, 0, 1) - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 864e5);
+  const word = left % 10 === 1 && left % 100 !== 11 ? 'день' : [2,3,4].includes(left % 10) && ![12,13,14].includes(left % 100) ? 'дня' : 'дней';
+  const st = document.createElement('style');
+  st.textContent = '#mvsLiquidSplash.ny-only{background:linear-gradient(#071a33,#12365c)!important}' +
+    '#mvsLiquidSplash.ny-only>:not(.nyo){display:none!important}' +
+    '.nyo{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#fff;text-align:center;overflow:hidden}' +
+    '.nyo svg{overflow:visible;width:min(78vw,330px);max-height:55vh}' +
+    '.nyo .lamp{animation:nyoBlink 1.4s ease-in-out infinite}' +
+    '.nyo .star{animation:nyoStar 2s ease-in-out infinite}@keyframes nyoStar{0%,100%{filter:drop-shadow(0 0 3px #ffd740)}50%{filter:drop-shadow(0 0 9px #ffe57f) drop-shadow(0 0 20px #ffd740)}}' +
+    '@keyframes nyoBlink{0%,100%{opacity:.35;filter:none}50%{opacity:1;filter:drop-shadow(0 0 4px currentColor)}}' +
+    '.nyo i{position:absolute;top:-36px;font-style:normal;line-height:1;color:#fff;text-shadow:0 0 6px #9fd0ff;pointer-events:none;animation:nyoFall linear infinite}' +
+    '@keyframes nyoFall{to{transform:translate3d(36px,110vh,0) rotate(280deg)}}' +
+    '.nyo button{position:relative;margin-top:8px;padding:13px 38px;border:0;border-radius:24px;background:#fff;color:#12365c;font-size:16px;font-weight:700}' +
+    '@media (prefers-reduced-motion:reduce){.nyo i{display:none}.nyo .lamp{animation:none}.nyo .star{animation:none;filter:drop-shadow(0 0 8px #ffd740)}}';
+  document.head.appendChild(st);
+  const colors = ['#ff5252','#ffd740','#40c4ff','#69f0ae','#ff80ab'];
+  const dot = (x, y, r, i, cls) => '<circle' + (cls ? ' class="lamp" style="color:' + colors[i % 5] + ';animation-delay:' + (i % 5) * .28 + 's"' : '') + ' cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + colors[i % 5] + '"/>';
+  // гирлянды: провод по дуге и лампочки вдоль него
+  const rows = [[105,95,150,120,200,98],[80,160,155,195,225,155],[55,230,150,275,248,222]];
+  let lights = '', n = 0;
+  rows.forEach(([x1,y1,cx,cy,x2,y2]) => {
+    lights += '<path d="M' + x1 + ' ' + y1 + 'Q' + cx + ' ' + cy + ' ' + x2 + ' ' + y2 + '" fill="none" stroke="#e8d9a0" stroke-width="1.2"/>';
+    for (let k = 0; k <= 8; k++) { const t = k / 8, u = 1 - t; lights += dot((u*u*x1 + 2*u*t*cx + t*t*x2).toFixed(1), (u*u*y1 + 2*u*t*cy + t*t*y2 + 3).toFixed(1), 4, n++, true); }
+  });
+  const balls = [[138,70],[170,82],[120,135],[186,130],[150,150],[95,205],[210,195],[145,215],[175,250],[115,250]].map((b, i) => dot(b[0], b[1], 9, i + 2, false) + '<circle cx="' + b[0] + '" cy="' + b[1] + '" r="9" fill="url(#nyoShine)"/><rect x="' + (b[0] - 3) + '" y="' + (b[1] - 12) + '" width="6" height="4" fill="#e8d9a0"/>').join('');
+  const layer = document.createElement('div');
+  layer.className = 'nyo';
+  layer.innerHTML = '<svg viewBox="0 0 300 330" aria-hidden="true">' +
+    '<defs><linearGradient id="nyoFir" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0f5c36"/><stop offset=".5" stop-color="#2fae66"/><stop offset="1" stop-color="#0c4d2e"/></linearGradient>' +
+    '<radialGradient id="nyoHalo"><stop offset="0" stop-color="#ffe9a0" stop-opacity=".35"/><stop offset="1" stop-color="#ffe9a0" stop-opacity="0"/></radialGradient>' +
+    '<radialGradient id="nyoShine" cx=".35" cy=".3" r=".7"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".4" stop-color="#fff" stop-opacity=".15"/><stop offset="1" stop-color="#000" stop-opacity=".3"/></radialGradient></defs>' +
+    '<circle cx="150" cy="165" r="150" fill="url(#nyoHalo)"/>' +
+    '<ellipse cx="150" cy="312" rx="125" ry="14" fill="#dcecff" opacity=".9"/>' +
+    '<rect x="134" y="270" width="32" height="40" rx="4" fill="#6d4c41"/>' +
+    // ярусы снизу вверх, с волнистым краем и снегом по краю
+    ['M150 140Q185 215 270 270Q240 290 210 276Q180 298 150 280Q120 298 90 276Q60 290 30 270Q115 215 150 140Z',
+     'M150 85Q180 150 243 195Q218 213 192 200Q171 220 150 204Q129 220 108 200Q82 213 57 195Q120 150 150 85Z',
+     'M150 28Q172 85 218 122Q198 139 177 127Q164 143 150 131Q136 143 123 127Q102 139 82 122Q128 85 150 28Z']
+     .map(d => '<path d="' + d + '" fill="url(#nyoFir)"/>').join('') +
+    '<g fill="none" stroke="#f4faff" stroke-width="4" stroke-linecap="round" opacity=".85"><path d="M34 270Q60 286 86 274M94 278Q120 294 146 282M214 278Q240 286 264 270"/><path d="M61 196Q82 209 104 200M196 201Q218 209 238 196"/><path d="M86 123Q102 134 119 127M181 128Q198 134 214 123"/></g>' +
+    lights + balls +
+    '<path class="star" d="M150 8l7 16 17 2-13 11 4 17-15-9-15 9 4-17-13-11 17-2Z" fill="#ffd740"/>' +
+    [[48,278,44,34,'#e53935','#ffd740'],[88,292,34,24,'#1e88e5','#fff'],[182,290,32,26,'#8e24aa','#ffd740'],[212,274,46,40,'#fb8c00','#fff']].map(([x,y,w,h,c,r]) =>
+      '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="3" fill="' + c + '"/>' +
+      '<rect x="' + (x + w / 2 - 3) + '" y="' + y + '" width="6" height="' + h + '" fill="' + r + '"/>' +
+      '<rect x="' + (x - 2) + '" y="' + y + '" width="' + (w + 4) + '" height="7" rx="2" fill="' + c + '" stroke="' + r + '" stroke-width="1.5"/>' +
+      '<path d="M' + (x + w / 2) + ' ' + y + 'q-14 -16 -13 -2t13 2q14 -16 13 -2t-13 2" fill="none" stroke="' + r + '" stroke-width="3"/>').join('') +
+    '</svg>' +
+    '<div style="font-size:18px;font-weight:600">' + now.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }) + '</div>' +
+    '<div style="font-size:26px;font-weight:800">' + (left > 0 ? 'До Нового года ' + left + ' ' + word : 'С Новым 2027 годом!') + '</div>' +
+    '<button type="button">Открыть</button>';
+  for (let i = 0; i < 40; i++) {
+    const f = document.createElement('i'), size = 11 + Math.random() * 18;
+    f.textContent = ['❄', '❅', '❆'][i % 3] + '\uFE0E';
+    f.style.cssText = 'left:' + Math.random() * 100 + '%;font-size:' + size.toFixed(0) + 'px;opacity:' + (.5 + Math.random() * .5).toFixed(2) + ';animation-duration:' + (6 + Math.random() * 7).toFixed(1) + 's;animation-delay:-' + (Math.random() * 13).toFixed(1) + 's';
+    layer.appendChild(f);
+  }
+  const go = layer.querySelector('button');
+  ['pointerdown', 'touchstart'].forEach(t => go.addEventListener(t, e => e.stopPropagation(), { passive: true }));
+  go.addEventListener('click', () => splash.querySelector('#mlsOpenBtn')?.click());
+  splash.appendChild(layer);
+  splash.classList.add('ny-only');
 })();
 </script>
 <script id="mvs-liquid-splash-script">
