@@ -76,7 +76,7 @@
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>МВС отчёты</title>
-<meta name="app-build" content="2026-12-25-B">
+<meta name="app-build" content="2026-12-25-C">
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#101820">
 <!-- Подключение DaData для подсказок адресов (локально) -->
@@ -9330,20 +9330,33 @@ function openTeenCheat() {
       b.style.top = Math.max(50, Math.min(innerHeight - 100, y)) + 'px';
       b.style.right = b.style.bottom = 'auto';
     };
-    let from = null, moved = false;
+    let from = null, moved = false, hold = null;
+    b.style.userSelect = b.style.webkitUserSelect = b.style.webkitTouchCallout = 'none';
+    b.addEventListener('contextmenu', e => e.preventDefault());
     b.addEventListener('pointerdown', e => {
       e.stopPropagation();
       const r = b.getBoundingClientRect();
       from = { x: e.clientX, y: e.clientY, l: r.left, t: r.top }; moved = false;
       b.setPointerCapture(e.pointerId);
+      clearTimeout(hold);
+      hold = setTimeout(() => {
+        try { vibro(30); } catch (err) {}
+        b.remove(); // до перезапуска: нигде не запоминаем
+        const t = document.createElement('div');
+        t.textContent = '💡 Скрыта до перезапуска приложения';
+        t.style.cssText = 'position:fixed;left:50%;bottom:120px;transform:translateX(-50%);z-index:100000;background:#2c3e50;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;white-space:nowrap;pointer-events:none';
+        document.body.appendChild(t);
+        setTimeout(() => t.remove(), 2500);
+      }, 800);
     });
     b.addEventListener('pointermove', e => {
       if (!from) return;
       const dx = e.clientX - from.x, dy = e.clientY - from.y;
-      if (Math.abs(dx) + Math.abs(dy) > 8) moved = true;
+      if (Math.abs(dx) + Math.abs(dy) > 8) { moved = true; clearTimeout(hold); }
       if (moved) place(from.l + dx, from.t + dy);
     });
     const end = () => {
+      clearTimeout(hold);
       if (from && moved) try { localStorage.setItem('tip_fab_pos', JSON.stringify([parseFloat(b.style.left), parseFloat(b.style.top)])); } catch (e) {}
       from = null;
     };
