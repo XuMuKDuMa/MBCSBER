@@ -76,7 +76,7 @@
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>МВС отчёты</title>
-<meta name="app-build" content="2026-12-25-A">
+<meta name="app-build" content="2026-12-25-B">
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#101820">
 <!-- Подключение DaData для подсказок адресов (локально) -->
@@ -9351,6 +9351,11 @@ function openTeenCheat() {
     b.addEventListener('pointercancel', end);
     ['touchstart', 'mousedown'].forEach(t => b.addEventListener(t, e => e.stopPropagation(), { passive: true }));
     b.addEventListener('click', e => { e.stopPropagation(); if (!moved) openTipMenu(); moved = false; });
+    const st = document.createElement('style');
+    st.textContent = '@keyframes tipGlow{0%,100%{box-shadow:0 5px 18px #0005,0 0 6px 1px #ffc10788}50%{box-shadow:0 5px 18px #0005,0 0 20px 9px #ffc107cc}}' +
+      '#tipFab{animation:tipGlow 2.2s ease-in-out infinite}' +
+      '@media (prefers-reduced-motion:reduce){#tipFab{animation:none}}';
+    document.head.appendChild(st);
     document.body.appendChild(b);
     try { const p = JSON.parse(localStorage.getItem('tip_fab_pos')); if (p) place(p[0], p[1]); } catch (e) {}
   };
