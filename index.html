@@ -76,7 +76,7 @@
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>МВС отчёты</title>
-<meta name="app-build" content="2026-12-25-C">
+<meta name="app-build" content="2026-12-26-E">
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#101820">
 <!-- Подключение DaData для подсказок адресов (локально) -->
@@ -6943,6 +6943,17 @@ body.dark #termInfoModal .ti-title{color:#c39bd3}
 </style>
 
 
+<style id="slotGlow">
+.route-card.route-slot-t10_12{--glow:#f1c40f}
+.route-card.route-slot-t12_14{--glow:#b784d7}
+.route-card.route-slot-t14_16{--glow:#2788d8}
+.route-card.route-slot-t16_18{--glow:#27ae60}
+.route-card.route-slot-t10_14{--glow:#16a085}
+.route-card.route-slot-t14_18{--glow:#3f51b5}
+@keyframes slotGlow{0%,100%{box-shadow:0 0 3px 0 var(--glow,transparent)}50%{box-shadow:0 0 13px 2px var(--glow,transparent)}}
+.route-card.collapsed:not(.status-done):not(.status-perenos){animation:slotGlow 2.8s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.route-card.collapsed:not(.status-done):not(.status-perenos){animation:none;box-shadow:0 0 7px 0 var(--glow,transparent)}}
+</style>
 </head>
 <body class="tab-4">
 
@@ -9375,13 +9386,129 @@ function openTeenCheat() {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', make); else make();
 })();
 
+function openRescheduleMsg() {
+  const def = 'Здравствуйте! Это менеджер выездного сервиса Сбера. Как перенести нашу встречу:\n' +
+    '1. Откройте приложение СберБанк Онлайн и нажмите на плашку «Доставка встречи».\n' +
+    '2. В меню выберите «Изменить время и дату встречи».\n\n' +
+    'Если плашки нет, позвоните на 900. Когда ответит робот, скажите «Подтверди операцию»: он переключит на оператора, и вы вместе перенесёте встречу.\n\n' +
+    'Коды из СМС и данные карт мне не присылайте, для переноса они не нужны.';
+  let saved = null;
+  try { saved = localStorage.getItem('tip_reschedule_text_v2'); } catch (e) {}
+  const m = document.createElement('div');
+  m.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.6);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:calc(24px + env(safe-area-inset-top,0px)) 14px 24px';
+  m.innerHTML = '<div style="width:100%;max-width:420px;background:#fff;color:#111;border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px">' +
+    '<b>📩 Перенос встречи</b>' +
+    '<textarea rows="9" style="font-size:16px;padding:10px;border-radius:10px;border:1px solid #bbb;background:#fff;color:#111"></textarea>' +
+    '<input type="tel" placeholder="Номер клиента полностью (для СМС)" style="font-size:16px;padding:10px;border-radius:10px;border:1px solid #bbb;background:#fff;color:#111">' +
+    ['copy:📋 Скопировать (для MAX)', 'sms:✉️ Открыть СМС', 'close:Закрыть'].map(x => { const [k, t] = x.split(':'); return '<button type="button" data-k="' + k + '" style="padding:13px;border:0;border-radius:12px;font-size:16px;font-weight:700;color:#fff;background:' + (k === 'close' ? '#777' : '#2e7d32') + '">' + t + '</button>'; }).join('') +
+    '</div>';
+  const area = m.querySelector('textarea'), tel = m.querySelector('input');
+  area.value = saved || def;
+  area.addEventListener('input', () => { try { localStorage.setItem('tip_reschedule_text_v2', area.value); } catch (e) {} });
+  ['pointerdown', 'touchstart', 'mousedown'].forEach(t => m.addEventListener(t, e => e.stopPropagation(), { passive: true }));
+  m.addEventListener('click', e => {
+    e.stopPropagation();
+    const btn = e.target.closest('button'), k = btn && btn.dataset.k;
+    if (e.target === m || k === 'close') m.remove();
+    else if (k === 'copy') navigator.clipboard.writeText(area.value).then(() => { btn.textContent = '✅ Скопировано'; }, () => { area.select(); btn.textContent = 'Выделено: скопируйте вручную'; });
+    else if (k === 'sms') {
+      const num = tel.value.replace(/[^\d+]/g, '');
+      if (num.replace(/\D/g, '').length < 11) { tel.focus(); tel.style.borderColor = '#d32f2f'; return; }
+      const sep = /iPhone|iPad/.test(navigator.userAgent) ? '&' : '?';
+      location.href = 'sms:' + num + sep + 'body=' + encodeURIComponent(area.value);
+    }
+  });
+  document.body.appendChild(m);
+}
+
+function openObjections() {
+  let m = document.getElementById('objModal');
+  if (!m) {
+    pdsCheatEnsure();
+    const src = Array.from(document.querySelectorAll('style')).find(x => x.textContent.indexOf('#pdsCheatModal .pc-sheet') >= 0);
+    const st = document.createElement('style');
+    st.textContent = src.textContent.split('#pdsCheatModal').join('#objModal');
+    document.head.appendChild(st);
+    m = document.createElement('div');
+    m.id = 'objModal';
+    m.innerHTML = "<div class=\"pc-sheet\"><div class=\"pc-head\"><div class=\"pc-title\">🤝 Возражения</div><button class=\"pc-x\" type=\"button\" aria-label=\"Закрыть\">✕</button></div><div class=\"pc-body\"><details><summary>💰 ПДС: «Мне не надо»</summary><div class=\"pc-in\"><div class=\"pc-say\">«Понимаю. А откладываете на что-то дальнее? Здесь к вашим взносам может добавляться софинансирование государства.»</div><div class=\"pc-say\">«Можно начать с небольшой суммы и посмотреть, подходит ли вам.»</div></div></details><details><summary>💰 ПДС: «Это надолго, деньги заморозят»</summary><div class=\"pc-in\"><div class=\"pc-say\">«Да, программа долгосрочная, это важно учесть. Кладите только то, что не понадобится в ближайшие годы.»</div><div class=\"pc-say\">«Досрочно забрать можно не всегда и не всё: давайте посмотрим условия вместе.»</div></div></details><details><summary>💰 ПДС: «Подумаю»</summary><div class=\"pc-in\"><div class=\"pc-say\">«Конечно. Что именно хочется обдумать: срок, сумму или доходность?»</div></div></details><details><summary>👑 Премьер: «Мне не надо»</summary><div class=\"pc-in\"><div class=\"pc-say\">«Понял. А часто ли ездите или тратите на такси и рестораны в поездках? Если нет, пакет может быть и не нужен.»</div><div class=\"pc-say\">«Если накопления уже от 2 миллионов, пакет бесплатный: можно просто знать, что он вам доступен.»</div></div></details><details><summary>👑 Премьер: «Дорого»</summary><div class=\"pc-in\"><div class=\"pc-say\">«Платить не обязательно: есть условия, при которых он бесплатный. Давайте проверим, подходите ли вы.»</div></div></details><details><summary>💳 Кредитка: «Не хочу долгов»</summary><div class=\"pc-in\"><div class=\"pc-say\">«Понимаю. Долг появляется, только если тратить с карты. Если вернуть всё в срок, процентов за покупки нет.»</div><div class=\"pc-say\">«Если кредитные деньги вам не нужны, это нормально.»</div></div></details><details><summary>💳 Кредитка: «Высокий процент»</summary><div class=\"pc-in\"><div class=\"pc-say\">«Да, ставка высокая, поэтому важно укладываться в льготный период. Если планируете платить долго, карта не лучший вариант.»</div></div></details><details><summary>💳 Кредитка: «Уже есть карта»</summary><div class=\"pc-in\"><div class=\"pc-say\">«А какой у неё срок без процентов и плата за обслуживание? Можно сравнить.»</div></div></details><details><summary>💳 Кредитка: «Хочу снимать наличные»</summary><div class=\"pc-in\"><div class=\"pc-say\">«Для этого она не подходит: на наличные льготного периода нет и есть комиссия.»</div></div></details><details><summary>⏱ «Нет времени»</summary><div class=\"pc-in\"><div class=\"pc-say\">«Хорошо, не задерживаю. Одна минута или лучше вернуться к этому позже?»</div></div></details><div class=\"pc-foot\">Примерные фразы, не официальный скрипт. Отказ клиента принимайте спокойно.</div></div></div>";
+    m.addEventListener('click', e => { if (e.target === m || e.target.closest('.pc-x')) m.classList.remove('show'); });
+    document.body.appendChild(m);
+  }
+  m.classList.add('show');
+  m.querySelector('.pc-body').scrollTop = 0;
+}
+
+function openCreditCheat() {
+  let m = document.getElementById('creditModal');
+  if (!m) {
+    pdsCheatEnsure();
+    const src = Array.from(document.querySelectorAll('style')).find(x => x.textContent.indexOf('#pdsCheatModal .pc-sheet') >= 0);
+    const st = document.createElement('style');
+    st.textContent = src.textContent.split('#pdsCheatModal').join('#creditModal');
+    document.head.appendChild(st);
+    m = document.createElement('div');
+    m.id = 'creditModal';
+    m.innerHTML = "<div class=\"pc-sheet\"><div class=\"pc-head\"><div class=\"pc-title\">💳 Кредитная СберКарта</div><button class=\"pc-x\" type=\"button\" aria-label=\"Закрыть\">✕</button></div><div class=\"pc-body\"><details open><summary>📋 Главное</summary><div class=\"pc-in\"><ul><li>До <b>120 дней</b> без процентов на покупки.</li><li>Обслуживание 0 ₽. Лимит до 1 млн ₽, решает банк.</li><li>Ставка вне льготного периода: от 49,8% годовых, точная в договоре.</li></ul></div></details><details><summary>📅 Как считаются 120 дней</summary><div class=\"pc-in\"><ul><li>Покупки одного месяца и ещё три месяца на погашение.</li><li>Пример: траты в сентябре закрыть до конца декабря.</li><li>Чем позже в месяце покупка, тем меньше дней.</li><li>Обязательный платёж вносить каждый месяц, сумма в выписке.</li></ul></div></details><details><summary>⚠️ Честно клиенту</summary><div class=\"pc-in\"><ul><li>Наличные и переводы <b>не входят</b> в льготный период, есть комиссия.</li><li>Не закрыли долг в срок: начислятся высокие проценты.</li><li>Просрочка портит кредитную историю.</li></ul></div></details><details><summary>🗣 Как предложить</summary><div class=\"pc-in\"><div class=\"pc-say\">«Карта про запас: обслуживание бесплатное, а на крупную покупку есть время вернуть без процентов.»</div></div></details><div class=\"pc-foot\">По открытым источникам на 26.12.2026, не по тарифу банка. Сверьте с тарифом и условиями клиента.</div></div></div>";
+    m.addEventListener('click', e => { if (e.target === m || e.target.closest('.pc-x')) m.classList.remove('show'); });
+    document.body.appendChild(m);
+  }
+  m.classList.add('show');
+  m.querySelector('.pc-body').scrollTop = 0;
+}
+
+function openTipSearch() {
+  const sheets = [['ПДС', openPdsCheat, 'pdsCheatModal'], ['Премьер', openPremCheat, 'premModal'], ['Кредитка', openCreditCheat, 'creditModal'], ['Подросток', openTeenCheat, 'teenModal'], ['Возражения', openObjections, 'objModal']];
+  const norm = t => t.toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, ' ').trim();
+  const index = [];
+  sheets.forEach(([name, open, id]) => {
+    open();
+    const modal = document.getElementById(id);
+    if (!modal) return;
+    modal.classList.remove('show');
+    modal.querySelectorAll('.pc-body *').forEach(el => {
+      const inline = Array.from(el.children).every(c => /^(B|I|EM|STRONG|SPAN|BR|A|U)$/.test(c.tagName));
+      const text = el.textContent.replace(/\s+/g, ' ').trim();
+      if (inline && text.length > 2 && !/^(B|I|EM|STRONG|SPAN|BR|A|U)$/.test(el.tagName)) index.push({ name, open, el, text });
+    });
+  });
+  const m = document.createElement('div');
+  m.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.6);display:flex;justify-content:center;padding:calc(24px + env(safe-area-inset-top,0px)) 14px 24px';
+  m.innerHTML = '<div style="width:100%;max-width:420px;display:flex;flex-direction:column;gap:10px;min-height:0">' +
+    '<input type="search" placeholder="🔍 Что найти: такси, согласие…" style="font-size:16px;padding:13px;border-radius:12px;border:0;background:#fff;color:#111">' +
+    '<div style="overflow:auto;flex:1;display:flex;flex-direction:column;gap:8px"></div>' +
+    '<button type="button" style="padding:13px;border:0;border-radius:12px;font-size:16px;font-weight:700;color:#fff;background:#555">Закрыть</button></div>';
+  const input = m.querySelector('input'), list = input.nextSibling;
+  input.addEventListener('input', () => {
+    const q = norm(input.value);
+    list.textContent = '';
+    if (q.length < 2) return;
+    const found = index.filter(x => norm(x.text).includes(q)).slice(0, 30);
+    (found.length ? found : [null]).forEach(x => {
+      const r = document.createElement('div');
+      r.style.cssText = 'background:#fff;color:#111;border-radius:12px;padding:10px 12px;font-size:14px;cursor:pointer';
+      r.textContent = x ? x.name + ' · ' + x.text : 'Ничего не нашлось';
+      if (x) r.addEventListener('click', () => {
+        m.remove(); x.open();
+        for (let d = x.el.closest('details'); d; d = d.parentElement.closest('details')) d.open = true;
+        setTimeout(() => x.el.scrollIntoView({ block: 'center' }), 80);
+      });
+      list.appendChild(r);
+    });
+  });
+  ['pointerdown', 'touchstart', 'mousedown'].forEach(t => m.addEventListener(t, e => e.stopPropagation(), { passive: true }));
+  m.addEventListener('click', e => { e.stopPropagation(); if (e.target === m || e.target.closest('button')) m.remove(); });
+  document.body.appendChild(m);
+  input.focus();
+}
+
 function openTipMenu() {
   try { vibro(10); } catch (e) {}
   const m = document.createElement('div');
-  m.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;padding:16px 16px calc(24px + env(safe-area-inset-bottom,0px))';
+  m.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;overflow:auto;padding:16px 16px calc(24px + env(safe-area-inset-bottom,0px))';
   const box = document.createElement('div');
   box.style.cssText = 'width:100%;max-width:420px;display:flex;flex-direction:column;gap:10px';
-  [['Продукты'], ['💰 ПДС', openPdsCheat, '#2e7d32'], ['👑 Премьер', openPremCheat, '#ad1457'], ['Встречи'], ['🧒 Карта подростку 14–17', openTeenCheat, '#1565c0'], ['Отмена', null, '#555']].forEach(([text, open, color]) => {
+  [['🔍 Поиск по шпаргалкам', openTipSearch, '#37474f'], ['Продукты'], ['💰 ПДС', openPdsCheat, '#2e7d32'], ['👑 Премьер', openPremCheat, '#ad1457'], ['💳 Кредитка 120 дней', openCreditCheat, '#2e7d32'], ['🤝 Возражения', openObjections, '#6a1b9a'], ['Встречи'], ['🧒 Карта подростку 14–17', openTeenCheat, '#1565c0'], ['📩 Перенос встречи', openRescheduleMsg, '#00695c'], ['Отмена', null, '#555']].forEach(([text, open, color]) => {
     if (!color) {
       const h = document.createElement('div');
       h.textContent = text; h.style.cssText = 'color:#fff;font-size:13px;font-weight:700;padding-left:4px';
@@ -15552,7 +15679,7 @@ const BACKUP_KEYS = [
   'quick_report_reminder_shown', 'morning_report_sent_today',
   'monthly_report_last_shown', 'my_city', 'mvs_theme', 'map_geocache',
   'route_points', 'km_history', 'fuel_settings', 'max_groups', 'card_open_mode', 'card_products_enabled', 'ask_sold',
-  'mvs_client_notes_v1', 'mvs_totals_absences_v1', 'nav_app', 'show_new_slots'
+  'mvs_client_notes_v1', 'mvs_totals_absences_v1', 'nav_app', 'show_new_slots', 'tip_reschedule_text_v2'
 ];
 
 document.getElementById('btnNewMonthTotals').addEventListener('click', () => {
@@ -19223,6 +19350,16 @@ function showSoldSheet(item) {
 
 // ── Мини-презентация «Что нового» ──
 const RELEASES = [
+  { build: '2026-12-26-E', date: '26 декабря', title: 'Кредитная СберКарта', slides: [
+    { tag: 'new', icon: '💳', title: '120 дней', text: 'Шпаргалка по кредитке и новые возражения в 💡.' }
+  ] },
+  { build: '2026-12-26-D', date: '26 декабря', title: 'Поиск и возражения', slides: [
+    { tag: 'new', icon: '🔍', title: 'Поиск по шпаргалкам', text: '💡 → «Поиск»: введите слово и нажмите на результат.' },
+    { tag: 'new', icon: '🤝', title: 'Возражения', text: 'Готовые фразы по ПДС и Премьеру.' }
+  ] },
+  { build: '2026-12-26-A', date: '26 декабря', title: 'Перенос встречи', slides: [
+    { tag: 'new', icon: '📩', title: 'Шаблон клиенту', text: '💡 → «Перенос встречи»: скопировать в MAX или открыть СМС. Текст можно менять.' }
+  ] },
   { build: '2026-12-25-A', date: '25 декабря', title: 'Плавающая лампочка', slides: [
     { tag: 'new', icon: '💡', title: 'Шпаргалки всегда под рукой', text: 'Плавающая 💡: продукты и встречи. Кнопку можно перетащить.' },
     { tag: 'new', icon: '🧒', title: 'Карта подростку', text: 'Что делать, если выдача 14–17 лет не проходит.' }
