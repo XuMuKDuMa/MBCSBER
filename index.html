@@ -76,7 +76,7 @@
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>МВС отчёты</title>
-<meta name="app-build" content="2026-12-26-E">
+<meta name="app-build" content="2026-12-26-F">
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#101820">
 <!-- Подключение DaData для подсказок адресов (локально) -->
@@ -9381,6 +9381,13 @@ function openTeenCheat() {
       '@media (prefers-reduced-motion:reduce){#tipFab{animation:none}}';
     document.head.appendChild(st);
     document.body.appendChild(b);
+    // Лампочка видна только в разделе «Активности»
+    const screen = document.getElementById('screen4');
+    if (screen && window.IntersectionObserver) {
+      b.style.display = 'none';
+      new IntersectionObserver(list => { b.style.display = list[list.length - 1].isIntersecting ? '' : 'none'; },
+        { rootMargin: '0px -20px' }).observe(screen);
+    }
     try { const p = JSON.parse(localStorage.getItem('tip_fab_pos')); if (p) place(p[0], p[1]); } catch (e) {}
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', make); else make();
@@ -9457,58 +9464,13 @@ function openCreditCheat() {
   m.querySelector('.pc-body').scrollTop = 0;
 }
 
-function openTipSearch() {
-  const sheets = [['ПДС', openPdsCheat, 'pdsCheatModal'], ['Премьер', openPremCheat, 'premModal'], ['Кредитка', openCreditCheat, 'creditModal'], ['Подросток', openTeenCheat, 'teenModal'], ['Возражения', openObjections, 'objModal']];
-  const norm = t => t.toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, ' ').trim();
-  const index = [];
-  sheets.forEach(([name, open, id]) => {
-    open();
-    const modal = document.getElementById(id);
-    if (!modal) return;
-    modal.classList.remove('show');
-    modal.querySelectorAll('.pc-body *').forEach(el => {
-      const inline = Array.from(el.children).every(c => /^(B|I|EM|STRONG|SPAN|BR|A|U)$/.test(c.tagName));
-      const text = el.textContent.replace(/\s+/g, ' ').trim();
-      if (inline && text.length > 2 && !/^(B|I|EM|STRONG|SPAN|BR|A|U)$/.test(el.tagName)) index.push({ name, open, el, text });
-    });
-  });
-  const m = document.createElement('div');
-  m.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.6);display:flex;justify-content:center;padding:calc(24px + env(safe-area-inset-top,0px)) 14px 24px';
-  m.innerHTML = '<div style="width:100%;max-width:420px;display:flex;flex-direction:column;gap:10px;min-height:0">' +
-    '<input type="search" placeholder="🔍 Что найти: такси, согласие…" style="font-size:16px;padding:13px;border-radius:12px;border:0;background:#fff;color:#111">' +
-    '<div style="overflow:auto;flex:1;display:flex;flex-direction:column;gap:8px"></div>' +
-    '<button type="button" style="padding:13px;border:0;border-radius:12px;font-size:16px;font-weight:700;color:#fff;background:#555">Закрыть</button></div>';
-  const input = m.querySelector('input'), list = input.nextSibling;
-  input.addEventListener('input', () => {
-    const q = norm(input.value);
-    list.textContent = '';
-    if (q.length < 2) return;
-    const found = index.filter(x => norm(x.text).includes(q)).slice(0, 30);
-    (found.length ? found : [null]).forEach(x => {
-      const r = document.createElement('div');
-      r.style.cssText = 'background:#fff;color:#111;border-radius:12px;padding:10px 12px;font-size:14px;cursor:pointer';
-      r.textContent = x ? x.name + ' · ' + x.text : 'Ничего не нашлось';
-      if (x) r.addEventListener('click', () => {
-        m.remove(); x.open();
-        for (let d = x.el.closest('details'); d; d = d.parentElement.closest('details')) d.open = true;
-        setTimeout(() => x.el.scrollIntoView({ block: 'center' }), 80);
-      });
-      list.appendChild(r);
-    });
-  });
-  ['pointerdown', 'touchstart', 'mousedown'].forEach(t => m.addEventListener(t, e => e.stopPropagation(), { passive: true }));
-  m.addEventListener('click', e => { e.stopPropagation(); if (e.target === m || e.target.closest('button')) m.remove(); });
-  document.body.appendChild(m);
-  input.focus();
-}
-
 function openTipMenu() {
   try { vibro(10); } catch (e) {}
   const m = document.createElement('div');
   m.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;overflow:auto;padding:16px 16px calc(24px + env(safe-area-inset-bottom,0px))';
   const box = document.createElement('div');
   box.style.cssText = 'width:100%;max-width:420px;display:flex;flex-direction:column;gap:10px';
-  [['🔍 Поиск по шпаргалкам', openTipSearch, '#37474f'], ['Продукты'], ['💰 ПДС', openPdsCheat, '#2e7d32'], ['👑 Премьер', openPremCheat, '#ad1457'], ['💳 Кредитка 120 дней', openCreditCheat, '#2e7d32'], ['🤝 Возражения', openObjections, '#6a1b9a'], ['Встречи'], ['🧒 Карта подростку 14–17', openTeenCheat, '#1565c0'], ['📩 Перенос встречи', openRescheduleMsg, '#00695c'], ['Отмена', null, '#555']].forEach(([text, open, color]) => {
+  [['Продукты'], ['💰 ПДС', openPdsCheat, '#2e7d32'], ['👑 Премьер', openPremCheat, '#ad1457'], ['💳 Кредитка 120 дней', openCreditCheat, '#2e7d32'], ['🤝 Возражения', openObjections, '#6a1b9a'], ['Встречи'], ['🧒 Карта подростку 14–17', openTeenCheat, '#1565c0'], ['📩 Перенос встречи', openRescheduleMsg, '#00695c'], ['Отмена', null, '#555']].forEach(([text, open, color]) => {
     if (!color) {
       const h = document.createElement('div');
       h.textContent = text; h.style.cssText = 'color:#fff;font-size:13px;font-weight:700;padding-left:4px';
@@ -19350,6 +19312,9 @@ function showSoldSheet(item) {
 
 // ── Мини-презентация «Что нового» ──
 const RELEASES = [
+  { build: '2026-12-26-F', date: '26 декабря', title: 'Лампочка в «Активностях»', slides: [
+    { tag: 'fix', icon: '💡', title: 'Только в «Активностях»', text: 'В других разделах лампочка скрыта. Поиск пока убран.' }
+  ] },
   { build: '2026-12-26-E', date: '26 декабря', title: 'Кредитная СберКарта', slides: [
     { tag: 'new', icon: '💳', title: '120 дней', text: 'Шпаргалка по кредитке и новые возражения в 💡.' }
   ] },
