@@ -76,7 +76,7 @@
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>МВС отчёты</title>
-<meta name="app-build" content="2026-12-26-I">
+<meta name="app-build" content="2026-12-26-J">
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#101820">
 <!-- Подключение DaData для подсказок адресов (локально) -->
@@ -19312,6 +19312,9 @@ function showSoldSheet(item) {
 
 // ── Мини-презентация «Что нового» ──
 const RELEASES = [
+  { build: '2026-12-26-J', date: '26 декабря', title: 'Встреча рядом', slides: [
+    { tag: 'new', icon: '📍', title: 'Карта встречи сама', text: 'Откройте приложение у дома клиента — появится окно с картой. Разрешите доступ к геопозиции.' }
+  ] },
   { build: '2026-12-26-F', date: '26 декабря', title: 'Лампочка в «Активностях»', slides: [
     { tag: 'fix', icon: '💡', title: 'Только в «Активностях»', text: 'В других разделах лампочка скрыта. Поиск пока убран.' }
   ] },
@@ -20761,5 +20764,80 @@ textarea.route-addr-input {
 }
 </style>
 
+<script id="here-meeting">
+/* При открытии приложения показывает встречу рядом с вами (радиус 200 м) */
+(function(){
+  const RADIUS = 200, shown = new Set();
+  let busy = false;
+  const dist = (a, b) => {
+    const r = Math.PI / 180, x = (b[1] - a[1]) * r * Math.cos((a[0] + b[0]) * r / 2), y = (b[0] - a[0]) * r;
+    return Math.hypot(x, y) * 6371000;
+  };
+  const splashOpen = () => {
+    const el = document.getElementById('mvsLiquidSplash');
+    return !!el && !el.classList.contains('mls-hide') && getComputedStyle(el).display !== 'none';
+  };
+  async function check() {
+    if (busy || document.getElementById('hereWin') || !navigator.geolocation) return;
+    busy = true;
+    try {
+      const me = await new Promise((ok, no) => navigator.geolocation.getCurrentPosition(
+        p => ok([p.coords.latitude, p.coords.longitude]), no, { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 }));
+      const hour = new Date().getHours(), found = [];
+      for (const t of ROUTE_TIMES) {
+        for (const item of (routeState.lists[t.id] || [])) {
+          if (!(item.addr || '').trim() || item.status === 'done' || item.status === 'perenos') continue;
+          const c = await geocodeAddress(item.addr);
+          if (!c) continue;
+          const d = dist(me, c), h = String(t.id).match(/\d+/g) || [];
+          if (d <= RADIUS) found.push({ item, t, c, d, now: hour >= +h[0] && hour < +h[1] ? 0 : 1 });
+        }
+      }
+      // сначала встреча текущего интервала, потом самая близкая
+      found.sort((a, b) => a.now - b.now || a.d - b.d);
+      const hit = found.find(x => !shown.has(x.item.addr + x.t.id));
+      if (hit) { shown.add(hit.item.addr + hit.t.id); show(me, hit); }
+    } catch (e) { /* нет доступа к геопозиции: окно просто не показываем */ }
+    busy = false;
+  }
+  function show(me, hit) {
+    const w = document.createElement('div');
+    w.id = 'hereWin';
+    w.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px';
+    w.innerHTML = '<div style="width:100%;max-width:420px;background:#fff;color:#111;border-radius:18px;overflow:hidden">' +
+      '<div style="padding:12px 14px"><b>📍 Вы на встрече</b><div data-a style="font-size:15px;margin-top:4px"></div><div data-i style="font-size:13px;color:#666"></div></div>' +
+      '<div data-m style="height:46vh;background:#e8eef2"></div>' +
+      '<div style="display:flex;gap:8px;padding:12px">' +
+      '<button type="button" data-k="open" style="flex:1;padding:13px;border:0;border-radius:12px;background:#2e7d32;color:#fff;font-weight:700;font-size:15px">Открыть карточку</button>' +
+      '<button type="button" data-k="close" style="padding:13px 18px;border:0;border-radius:12px;background:#777;color:#fff;font-size:15px">Закрыть</button></div></div>';
+    w.querySelector('[data-a]').textContent = hit.item.addr;
+    w.querySelector('[data-i]').textContent = hit.t.label + ' · примерно ' + Math.round(hit.d) + ' м от вас';
+    let map = null;
+    ['pointerdown', 'touchstart', 'mousedown'].forEach(t => w.addEventListener(t, e => e.stopPropagation(), { passive: true }));
+    w.addEventListener('click', e => {
+      e.stopPropagation();
+      const k = e.target.closest('button')?.dataset.k;
+      if (!k && e.target !== w) return;
+      if (map) map.remove();
+      w.remove();
+      if (k === 'open') openCardDrawer(hit.item, hit.t.id, hit.t.label);
+    });
+    document.body.appendChild(w);
+    loadLeaflet(() => {
+      if (!w.isConnected) return;
+      map = L.map(w.querySelector('[data-m]'), { zoomControl: false, attributionControl: false });
+      L.control.attribution({ prefix: false }).addTo(map);
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
+      L.circleMarker(hit.c, { radius: 11, color: '#fff', weight: 3, fillColor: '#d32f2f', fillOpacity: 1 }).addTo(map);
+      L.circleMarker(me, { radius: 8, color: '#fff', weight: 3, fillColor: '#1976d2', fillOpacity: 1 }).addTo(map);
+      map.fitBounds([me, hit.c], { padding: [50, 50], maxZoom: 17 });
+    });
+  }
+  // ждём, пока закроется заставка
+  const start = () => { if (splashOpen()) setTimeout(start, 500); else check(); };
+  window.addEventListener('load', () => setTimeout(start, 600));
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) start(); });
+})();
+</script>
 </body>
 </html>
