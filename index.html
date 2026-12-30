@@ -76,7 +76,7 @@
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>МВС отчёты</title>
-<meta name="app-build" content="2026-12-26-K">
+<meta name="app-build" content="2026-12-30-B">
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#101820">
 <!-- Подключение DaData для подсказок адресов (локально) -->
@@ -15641,7 +15641,7 @@ const BACKUP_KEYS = [
   'quick_report_reminder_shown', 'morning_report_sent_today',
   'monthly_report_last_shown', 'my_city', 'mvs_theme', 'map_geocache',
   'route_points', 'km_history', 'fuel_settings', 'max_groups', 'card_open_mode', 'card_products_enabled', 'ask_sold',
-  'mvs_client_notes_v1', 'mvs_totals_absences_v1', 'nav_app', 'show_new_slots', 'tip_reschedule_text_v2'
+  'mvs_client_notes_v1', 'mvs_totals_absences_v1', 'nav_app', 'show_new_slots', 'tip_premium', 'tip_reschedule_text_v2'
 ];
 
 document.getElementById('btnNewMonthTotals').addEventListener('click', () => {
@@ -19312,6 +19312,12 @@ function showSoldSheet(item) {
 
 // ── Мини-презентация «Что нового» ──
 const RELEASES = [
+  { build: '2026-12-30-B', date: '30 декабря', title: 'Итоги по неделям', slides: [
+    { tag: 'new', icon: '📅', title: 'По пятницам', text: 'После отчёта вечером появятся недели с начала месяца. Вручную: «Итоги» → ⋮.' }
+  ] },
+  { build: '2026-12-30-A', date: '30 декабря', title: 'Премия и TR', slides: [
+    { tag: 'new', icon: '💰', title: 'В «Итогах» → ⋮', text: 'Потолок премии за полный месяц и сколько успешных встреч нужно до плана TR.' }
+  ] },
   { build: '2026-12-26-J', date: '26 декабря', title: 'Встреча рядом', slides: [
     { tag: 'new', icon: '📍', title: 'Карта встречи сама', text: 'Откройте приложение у дома клиента — появится окно с картой. Разрешите доступ к геопозиции.' }
   ] },
@@ -20853,6 +20859,120 @@ textarea.route-addr-input {
   const start = () => { if (splashOpen()) setTimeout(start, 500); else check(); };
   window.addEventListener('load', () => setTimeout(start, 600));
   document.addEventListener('visibilitychange', () => { if (!document.hidden) start(); });
+})();
+</script>
+<script id="premium-calc">
+/* Потолок премии за полный месяц и расчёт по TR */
+(function(){
+  const KEY = 'tip_premium', KNORM = 0.40, TAX = 0.13;
+  const fields = [['oklad','Оклад, ₽',102400],['kotr','Котр',1],['krez','Крез',1],['plan','TR B2C: план',0.9],['fact','TR B2C: факт',0.801],['total','Встреч в расчёте TR за месяц','']];
+  const num = v => parseFloat(String(v).replace(',', '.').replace(/\s/g, ''));
+  const rub = n => Math.round(n).toLocaleString('ru-RU') + ' ₽';
+  function open() {
+    let data = {};
+    try { data = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
+    const w = document.createElement('div');
+    w.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.6);overflow:auto;padding:calc(24px + env(safe-area-inset-top,0px)) 14px 24px';
+    w.innerHTML = '<div style="max-width:420px;margin:0 auto;background:#fff;color:#111;border-radius:16px;padding:14px">' +
+      '<b style="font-size:18px">💰 Премия и TR</b>' +
+      fields.map(([k, t]) => '<label style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px;font-size:14px">' + t +
+        '<input data-k="' + k + '" inputmode="decimal" style="width:120px;font-size:16px;padding:8px;border-radius:8px;border:1px solid #bbb;background:#fff;color:#111"></label>').join('') +
+      '<div data-out style="margin-top:12px;padding:12px;border-radius:12px;background:#e8f5e9;font-size:14px;line-height:1.5;white-space:pre-line"></div>' +
+      '<div style="font-size:12px;color:#666;margin-top:8px">Это потолок за полный месяц, а не прогноз: отпуск, прошлые периоды и связь TR с Котр здесь не учтены. Кнорм принят 0,40.</div>' +
+      '<button type="button" style="width:100%;margin-top:10px;padding:13px;border:0;border-radius:12px;background:#777;color:#fff;font-size:16px">Закрыть</button></div>';
+    const inputs = [...w.querySelectorAll('input')], out = w.querySelector('[data-out]');
+    inputs.forEach((el, i) => { el.value = data[el.dataset.k] ?? String(fields[i][2]).replace('.', ','); });
+    function calc() {
+      const v = {};
+      inputs.forEach(el => { data[el.dataset.k] = el.value; v[el.dataset.k] = num(el.value); });
+      try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {}
+      const lines = [];
+      const sum = v.oklad * v.kotr * KNORM * v.krez;
+      if (sum >= 0) lines.push('Потолок: ' + rub(sum) + '\nНа руки: ' + rub(sum * (1 - TAX)), '+0,01 Котр = ' + rub(v.oklad * 0.01 * KNORM * v.krez));
+      if (v.plan > 0 && v.plan < 1 && v.fact >= 0 && v.fact <= 1) {
+        lines.push('\nВыполнение TR: ' + (v.fact / v.plan * 100).toFixed(1).replace('.', ',') + '%');
+        if (v.fact >= v.plan) lines.push('План по TR выполнен ✅');
+        else if (v.total > 0) lines.push('До плана нужно успешных подряд: ' + Math.ceil((v.plan - v.fact) * v.total / (1 - v.plan) - 1e-9));
+        else lines.push('Впишите число встреч, чтобы узнать, сколько успешных нужно до плана.');
+      }
+      out.textContent = lines.join('\n') || 'Проверьте цифры';
+    }
+    w.addEventListener('input', calc);
+    ['pointerdown', 'touchstart', 'mousedown'].forEach(t => w.addEventListener(t, e => e.stopPropagation(), { passive: true }));
+    w.addEventListener('click', e => { e.stopPropagation(); if (e.target === w || e.target.closest('button')) w.remove(); });
+    document.body.appendChild(w);
+    calc();
+  }
+  const menu = document.getElementById('menu3');
+  if (!menu) return;
+  const btn = document.createElement('button');
+  btn.textContent = '💰 Премия и TR';
+  btn.addEventListener('click', () => { menu.classList.remove('show'); open(); });
+  menu.insertBefore(btn, menu.firstChild);
+})();
+</script>
+<script id="week-recap">
+/* В пятницу после отправки отчёта: итоги по неделям с начала месяца */
+(function(){
+  const SHOWN = 'week_recap_shown';
+  const f = n => (Math.round(n * 100) / 100).toLocaleString('ru-RU');
+  const d2 = d => String(d).padStart(2, '0');
+  function collect(now) {
+    const h = loadHistory1(), weeks = [];
+    let w = null;
+    for (let d = 1; d <= now.getDate(); d++) {
+      const date = new Date(now.getFullYear(), now.getMonth(), d);
+      if (!w || date.getDay() === 1) { w = { from: d, to: d, days: 0, meetings: 0, up: 0, od: 0 }; weeks.push(w); }
+      w.to = d;
+      const e = h[date.toLocaleDateString('ru-RU')];
+      if (!e || !(e.up > 0 || e.meetings > 0)) continue;
+      w.days++; w.meetings += +e.meetings || 0; w.up += +e.up || 0; w.od += +e.od || 0;
+    }
+    return weeks.filter(x => x.days);
+  }
+  function show() {
+    if (document.getElementById('weekWin')) return;
+    const now = new Date(), weeks = collect(now);
+    const total = weeks.reduce((a, x) => ({ days: a.days + x.days, meetings: a.meetings + x.meetings, up: a.up + x.up, od: a.od + x.od }), { days: 0, meetings: 0, up: 0, od: 0 });
+    const line = x => 'дней: ' + x.days + ' · встреч: ' + x.meetings + ' · УП: ' + f(x.up) + ' · ОД: ' + f(x.od);
+    const w = document.createElement('div');
+    w.id = 'weekWin';
+    w.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.6);overflow:auto;padding:calc(24px + env(safe-area-inset-top,0px)) 14px 24px';
+    w.innerHTML = '<div style="max-width:420px;margin:0 auto;background:#fff;color:#111;border-radius:16px;padding:14px"><b style="font-size:18px">📅 Итоги по неделям</b><div data-b></div>' +
+      '<button type="button" style="width:100%;margin-top:12px;padding:13px;border:0;border-radius:12px;background:#2e7d32;color:#fff;font-size:16px;font-weight:700">Закрыть</button></div>';
+    const box = w.querySelector('[data-b]');
+    const add = (title, text, bg) => {
+      const el = document.createElement('div');
+      el.style.cssText = 'margin-top:8px;padding:10px 12px;border-radius:12px;font-size:14px;line-height:1.5;white-space:pre-line;background:' + bg;
+      el.textContent = title + '\n' + text;
+      box.appendChild(el);
+    };
+    const month = d2(now.getMonth() + 1);
+    weeks.forEach((x, i) => add('Неделя ' + (i + 1) + ' (' + d2(x.from) + '.' + month + ' – ' + d2(x.to) + '.' + month + ')', line(x), '#f1f3f4'));
+    if (weeks.length) add('Всего с начала месяца', line(total) + '\nУП в день: ' + f(total.up / total.days), '#e8f5e9');
+    else add('Пока пусто', 'За этот месяц нет сохранённых отчётов.', '#f1f3f4');
+    ['pointerdown', 'touchstart', 'mousedown'].forEach(t => w.addEventListener(t, e => e.stopPropagation(), { passive: true }));
+    w.addEventListener('click', e => { e.stopPropagation(); if (e.target === w || e.target.closest('button')) w.remove(); });
+    document.body.appendChild(w);
+  }
+  function auto() {
+    const now = new Date(), today = now.toDateString();
+    if (document.hidden || now.getDay() !== 5 || now.getHours() < 16) return;
+    try {
+      if (localStorage.getItem(REPORT_SENT_KEY) !== today || localStorage.getItem(SHOWN) === today) return;
+      localStorage.setItem(SHOWN, today);
+    } catch (e) { return; }
+    show();
+  }
+  setInterval(auto, 15000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(auto, 1500); });
+  const menu = document.getElementById('menu3');
+  if (menu) {
+    const btn = document.createElement('button');
+    btn.textContent = '📅 Итоги по неделям';
+    btn.addEventListener('click', () => { menu.classList.remove('show'); show(); });
+    menu.insertBefore(btn, menu.firstChild);
+  }
 })();
 </script>
 </body>
