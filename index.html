@@ -76,7 +76,7 @@
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>МВС отчёты</title>
-<meta name="app-build" content="2026-12-30-C">
+<meta name="app-build" content="2026-12-30-D">
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#101820">
 <!-- Подключение DaData для подсказок адресов (локально) -->
@@ -20885,6 +20885,18 @@ textarea.route-addr-input {
       '<button type="button" style="width:100%;margin-top:10px;padding:13px;border:0;border-radius:12px;background:#777;color:#fff;font-size:16px">Закрыть</button></div>';
     const inputs = [...w.querySelectorAll('input')], out = w.querySelector('[data-out]');
     inputs.forEach((el, i) => { el.value = data[el.dataset.k] ?? String(fields[i][2]).replace('.', ','); });
+    // цифры из отчётов: накопленные за месяц плюс сегодняшние
+    let auto = null;
+    try {
+      const m = state2.month;
+      const sum = (saved, id) => (+saved || 0) + (+String(getT2(id)).replace(',', '.') || 0);
+      auto = { nag: sum(m.trMonth.nag, 'tr_nag'), usp: sum(m.trMonth.usp, 'tr_usp'),
+        sn: sum(m.slotMonth.nag, 'slot_nag'), su: sum(m.slotMonth.usp, 'slot_usp'), up: +m.upDone || 0 };
+      if (auto.nag > 0) inputs.forEach(el => {
+        if (el.dataset.k === 'fact') el.value = (auto.usp / auto.nag).toFixed(3).replace('.', ',');
+        if (el.dataset.k === 'total') el.value = String(auto.nag);
+      });
+    } catch (e) {}
     function calc() {
       const v = {};
       inputs.forEach(el => { data[el.dataset.k] = el.value; v[el.dataset.k] = num(el.value); });
@@ -20897,6 +20909,11 @@ textarea.route-addr-input {
         if (v.fact >= v.plan) lines.push('План по TR выполнен ✅');
         else if (v.total > 0) lines.push('До плана нужно успешных подряд: ' + Math.ceil((v.plan - v.fact) * v.total / (1 - v.plan) - 1e-9));
         else lines.push('Впишите число встреч, чтобы узнать, сколько успешных нужно до плана.');
+      }
+      if (auto) {
+        lines.push('\nИз ваших отчётов за месяц:', 'УП: ' + auto.up.toLocaleString('ru-RU', { maximumFractionDigits: 2 }));
+        lines.push(auto.nag > 0 ? 'Встречи: ' + auto.usp + ' успешных из ' + auto.nag : 'Назначенных и успешных встреч пока нет');
+        if (auto.sn > 0) lines.push('TR слота: ' + auto.su + ' из ' + auto.sn + ' (' + (auto.su / auto.sn * 100).toFixed(1).replace('.', ',') + '%, план 80%)');
       }
       out.textContent = lines.join('\n') || 'Проверьте цифры';
     }
