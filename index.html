@@ -76,7 +76,7 @@
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>МВС отчёты</title>
-<meta name="app-build" content="2026-12-30-E">
+<meta name="app-build" content="2026-12-30-F">
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#101820">
 <!-- Подключение DaData для подсказок адресов (локально) -->
@@ -8612,6 +8612,21 @@ function openStatusMenu(anchor, item, timeId, mode) {
       e.stopPropagation();
       const status = btn.dataset.status;
       const action = btn.dataset.action;
+
+      const toDone = status === 'done' && item.status !== 'done' && effectiveMtype(item) === 'fd_meet_035';
+      const toChild = btn.dataset.mtype === 'fd_meet_035' && item.status === 'done' && effectiveMtype(item) !== 'fd_meet_035';
+      if (!btn._asked && (toDone || toChild)) {
+        askChildVerification(answer => {
+          if (answer === null) return;
+          if (answer === false) {
+            if (toDone) item.mtype = 'fd_meet_02';
+            else btn.dataset.mtype = 'fd_meet_02';
+          }
+          btn._asked = true;
+          btn.click();
+        });
+        return;
+      }
 
       if (btn.dataset.mtype) {
         item.mtype = btn.dataset.mtype;
@@ -19054,7 +19069,15 @@ function applyAutoReason(item, status) {
     item.reasonAuto = false;
   }
 }
-function mvsSetStatus(item, status) {
+function mvsSetStatus(item, status, asked) {
+  if (!asked && status === 'done' && item.status !== 'done' && effectiveMtype(item) === 'fd_meet_035') {
+    askChildVerification(answer => {
+      if (answer === null) return;
+      if (answer === false) item.mtype = 'fd_meet_02';
+      mvsSetStatus(item, status, true);
+    });
+    return;
+  }
   item.status = status;
   item.uiExpanded = false;
   if (status === 'done' || status === 'ndz' || status === 'perenos') item.startedAt = null;
