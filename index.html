@@ -76,7 +76,7 @@
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>МВС отчёты</title>
-<meta name="app-build" content="2026-12-30-F">
+<meta name="app-build" content="2026-12-30-G">
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#101820">
 <!-- Подключение DaData для подсказок адресов (локально) -->
@@ -20942,8 +20942,12 @@ textarea.route-addr-input {
       if (v.plan > 0 && v.plan < 1 && v.fact >= 0 && v.fact <= 1) {
         lines.push('\nВыполнение TR: ' + (v.fact / v.plan * 100).toFixed(1).replace('.', ',') + '%');
         if (v.fact >= v.plan) lines.push('План по TR выполнен ✅');
-        else if (v.total > 0) lines.push('До плана нужно успешных подряд: ' + Math.ceil((v.plan - v.fact) * v.total / (1 - v.plan) - 1e-9));
-        else lines.push('Впишите число встреч, чтобы узнать, сколько успешных нужно до плана.');
+        else if (v.total > 0) {
+          const ok = Math.round(v.fact * v.total), need = Math.ceil(v.plan * v.total - 1e-9);
+          lines.push('Для плана не хватает успешных: ' + Math.max(1, need - ok) + ' из ' + v.total,
+            'Неудачных: ' + (v.total - ok) + ', план допускает ' + (v.total - need));
+        }
+        else lines.push('Впишите число встреч, чтобы узнать, сколько успешных не хватает до плана.');
       }
       if (auto) {
         lines.push('\nИз ваших отчётов за месяц:', 'УП: ' + auto.up.toLocaleString('ru-RU', { maximumFractionDigits: 2 }));
