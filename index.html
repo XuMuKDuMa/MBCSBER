@@ -76,7 +76,7 @@
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>МВС отчёты</title>
-<meta name="app-build" content="2026-12-30-B">
+<meta name="app-build" content="2026-12-30-C">
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#101820">
 <!-- Подключение DaData для подсказок адресов (локально) -->
@@ -6953,6 +6953,9 @@ body.dark #termInfoModal .ti-title{color:#c39bd3}
 @keyframes slotGlow{0%,100%{box-shadow:0 0 3px 0 var(--glow,transparent)}50%{box-shadow:0 0 13px 2px var(--glow,transparent)}}
 .route-card.collapsed:not(.status-done):not(.status-perenos){animation:slotGlow 2.8s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){.route-card.collapsed:not(.status-done):not(.status-perenos){animation:none;box-shadow:0 0 7px 0 var(--glow,transparent)}}
+</style>
+<style id="menuScroll">
+.menu#menu3{max-height:calc(100vh - 150px);max-height:calc(100dvh - 150px - env(safe-area-inset-bottom,0px));overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}
 </style>
 </head>
 <body class="tab-4">
@@ -20974,6 +20977,10 @@ textarea.route-addr-input {
     menu.insertBefore(btn, menu.firstChild);
   }
 })();
+</script>
+<script>
+/* прокрутка меню не должна переключать вкладки */
+['touchstart','touchmove','touchend'].forEach(t => document.getElementById('menu3')?.addEventListener(t, e => e.stopPropagation(), { passive: true }));
 </script>
 </body>
 </html>
