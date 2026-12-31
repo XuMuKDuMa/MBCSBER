@@ -76,7 +76,7 @@
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>МВС отчёты</title>
-<meta name="app-build" content="2026-12-30-G">
+<meta name="app-build" content="2026-12-30-I">
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#101820">
 <!-- Подключение DaData для подсказок адресов (локально) -->
@@ -21037,6 +21037,47 @@ textarea.route-addr-input {
 <script>
 /* прокрутка меню не должна переключать вкладки */
 ['touchstart','touchmove','touchend'].forEach(t => document.getElementById('menu3')?.addEventListener(t, e => e.stopPropagation(), { passive: true }));
+</script>
+<script id="lite-mode">
+/* Лёгкий режим для слабых телефонов: без анимаций, размытия и свечения */
+(function(){
+  const KEY = 'lite_mode';
+  let on = false;
+  try { on = localStorage.getItem(KEY) === '1'; } catch (e) {}
+  const st = document.createElement('style');
+  st.textContent = 'html.lite *,html.lite *::before,html.lite *::after{animation:none!important;transition:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important;text-shadow:none!important;filter:none!important}' +
+    'html.lite .route-card{border:1px solid rgba(128,128,128,.35)}';
+  document.head.appendChild(st);
+  document.documentElement.classList.toggle('lite', on);
+  function choose() {
+    const w = document.createElement('div');
+    w.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:20px';
+    const box = document.createElement('div');
+    box.style.cssText = 'width:100%;max-width:360px;display:flex;flex-direction:column;gap:10px';
+    [['✨ Обычный: с анимациями', false, '#2e7d32'], ['⚡ Лёгкий: быстрее на слабом телефоне', true, '#1565c0'], ['Отмена', null, '#666']].forEach(([text, value, color]) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.textContent = (value === on ? '✓ ' : '') + text;
+      b.style.cssText = 'padding:16px;border:0;border-radius:14px;font-size:16px;font-weight:700;color:#fff;background:' + color;
+      b.addEventListener('click', () => {
+        w.remove();
+        if (value === null || value === on) return;
+        try { localStorage.setItem(KEY, value ? '1' : '0'); } catch (e) {}
+        location.reload();
+      });
+      box.appendChild(b);
+    });
+    w.appendChild(box);
+    ['pointerdown', 'touchstart', 'mousedown'].forEach(t => w.addEventListener(t, e => e.stopPropagation(), { passive: true }));
+    w.addEventListener('click', e => { e.stopPropagation(); if (e.target === w) w.remove(); });
+    document.body.appendChild(w);
+  }
+  document.querySelectorAll('.menu').forEach(menu => {
+    const btn = document.createElement('button');
+    btn.textContent = '⚡ Режим работы';
+    btn.addEventListener('click', () => { menu.classList.remove('show'); choose(); });
+    menu.insertBefore(btn, menu.firstChild);
+  });
+})();
 </script>
 </body>
 </html>
