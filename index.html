@@ -76,7 +76,7 @@
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>МВС отчёты</title>
-<meta name="app-build" content="2026-12-30-I">
+<meta name="app-build" content="2026-12-30-J">
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#101820">
 <!-- Подключение DaData для подсказок адресов (локально) -->
@@ -6956,6 +6956,9 @@ body.dark #termInfoModal .ti-title{color:#c39bd3}
 </style>
 <style id="menuScroll">
 .menu#menu3{max-height:calc(100vh - 150px);max-height:calc(100dvh - 150px - env(safe-area-inset-bottom,0px));overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+</style>
+<style id="hereMark">
+.route-card.here-mark{outline:4px solid #d32f2f;outline-offset:3px}
 </style>
 </head>
 <body class="tab-4">
@@ -20835,6 +20838,18 @@ textarea.route-addr-input {
     } catch (e) { /* нет доступа к геопозиции: окно просто не показываем */ }
     busy = false;
   }
+  // показываем короткую карточку в списке и подсвечиваем: её можно завершить свайпом
+  function showShort(h) {
+    try { goToTab(4); } catch (e) {}
+    setTimeout(() => {
+      const card = [...document.querySelectorAll('#app4 .route-card')].find(c => c.__routeItem === h.item);
+      if (card) { card.classList.add('collapsed'); h.item.uiExpanded = false; }
+      if (!card || !card.offsetParent) { openCardDrawer(h.item, h.t.id, h.t.label); return; }
+      card.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      card.classList.add('here-mark');
+      setTimeout(() => card.classList.remove('here-mark'), 15000);
+    }, 350);
+  }
   function show(me, hits) {
     const w = document.createElement('div');
     w.id = 'hereWin';
@@ -20852,7 +20867,7 @@ textarea.route-addr-input {
       r.textContent = (i + 1) + '. ' + h.item.addr;
       const small = document.createElement('div');
       small.style.cssText = 'font-size:13px;color:#555';
-      small.textContent = h.t.label + ' · примерно ' + Math.round(h.d) + ' м · открыть ›';
+      small.textContent = h.t.label + ' · примерно ' + Math.round(h.d) + ' м · показать ›';
       r.appendChild(small);
       // заметка с карточки и прошлые заметки по этому клиенту и дому
       const note = String(h.item.note || '').trim(), notes = note ? ['📝 ' + note] : [];
@@ -20876,7 +20891,7 @@ textarea.route-addr-input {
       if (!k && e.target !== w) return;
       if (map) map.remove();
       w.remove();
-      if (k === 'open') { const h = hits[+btn.dataset.i]; openCardDrawer(h.item, h.t.id, h.t.label); }
+      if (k === 'open') showShort(hits[+btn.dataset.i]);
     });
     document.body.appendChild(w);
     loadLeaflet(() => {
