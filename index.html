@@ -76,7 +76,7 @@
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>МВС отчёты</title>
-<meta name="app-build" content="2026-12-30-K">
+<meta name="app-build" content="2026-12-30-L">
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#101820">
 <!-- Подключение DaData для подсказок адресов (локально) -->
@@ -8679,7 +8679,7 @@ function openStatusMenu(anchor, item, timeId, mode) {
           if (status === 'wait')    showSuccessNotification('Встреча в ожидании', 'wait');
           if (status === 'done')    { showSuccessNotification('Встреча проведена' + creditUpLabel(item.credited), 'done'); noTypeHint(item); try { showSoldSheet(item); } catch (e) {} }
           if (status === 'perenos') showSuccessNotification('Встреча отменена', 'perenos');
-          if (status === 'ndz')     showSuccessNotification('Недозвон', 'ndz');
+          if (status === 'ndz')     showSuccessNotification('Не могу связаться с клиентом', 'ndz');
         }
       }
 
@@ -10470,7 +10470,7 @@ reasonInput.addEventListener('focus', () => { reasonInput.style.caretColor = 'au
 reasonInput.style.marginTop = '8px';
 // ─── Оранжевый аккордеон «Причина недоставки» ───
 const RSN_LIST = [
-  'Недозвон',
+  'Не могу связаться с клиентом',
   'Отказ клиента',
   'Отмена клиентом',
   'Клиент не в городе',
@@ -11279,7 +11279,7 @@ const SECTIONS1 = [
   // ─── СИМ (жёлтый) ───
   { title: 'Сим', color: 'sec-sim', items: [
     { id: 'sim_my',      name: 'Сим по промокоду для своих', up: 0.10, od: 165, group: 'Сим' },
-    { id: 'sim_vydacha', name: 'Выдача',                     up: 0.05, od: 50,  group: 'Сим' },
+    { id: 'sim_vydacha', name: 'Карта 100',                     up: 0.05, od: 50,  group: 'Сим' },
     { id: 'sim_pay',     name: 'Активация',                  up: 0.20, od: 416, group: 'Сим' },
     { id: 'sim_topup',   name: 'Тариф с пополнением',        up: 0.25, od: 500, group: 'Сим' },
     { id: 'perenos_sim', name: 'Перенос номера',             up: 0.30, od: 220, group: 'Сим' },
@@ -12366,7 +12366,7 @@ const PRODUCT_ICONS = {
   'СЗ 199 руб.': '🏥',
   'СЗ 499 руб.': '🏥',
   'СЗ 5299 руб.': '🏥',
-  'Выдача': '📱',
+  'Карта 100': '📱',
   'Активация': '📱',
   'Тариф с пополнением': '📱',
   'Перенос номера': '🔄',
@@ -19063,10 +19063,10 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) setT
 // ═══════════════════════════════════════════════
 
 // ── Автопричина при НДЗ / Отмене ──
-const AUTO_REASONS = { ndz: 'Недозвон', perenos: 'Отмена клиентом' };
+const AUTO_REASONS = { ndz: 'Не могу связаться с клиентом', perenos: 'Отмена клиентом' };
 function applyAutoReason(item, status) {
   const cur = String(item.nonDeliveryReason || '').trim();
-  const isAutoText = cur === 'Недозвон' || cur === 'Отмена клиентом';
+  const isAutoText = cur === 'Не могу связаться с клиентом' || cur === 'Недозвон' || cur === 'Отмена клиентом';
   if (AUTO_REASONS[status]) {
     if (!cur || (item.reasonAuto && isAutoText)) { item.nonDeliveryReason = AUTO_REASONS[status]; item.reasonAuto = true; }
   } else if (item.reasonAuto) {
