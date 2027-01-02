@@ -76,7 +76,7 @@
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>МВС отчёты</title>
-<meta name="app-build" content="2027-01-02-C">
+<meta name="app-build" content="2027-01-02-D">
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#101820">
 <!-- Подключение DaData для подсказок адресов (локально) -->
@@ -19342,6 +19342,9 @@ function showSoldSheet(item) {
 
 // ── Мини-презентация «Что нового» ──
 const RELEASES = [
+  { build: '2027-01-02-D', date: '2 января', title: 'Цель по премии', slides: [
+    { tag: 'new', icon: '🎯', title: 'Сколько нужно сделать', text: 'Впишите сумму в «Премия и TR» — увидите нужные УП и встречи.' }
+  ] },
   { build: '2027-01-02-A', date: '2 января', title: 'Расчёт премии', slides: [
     { tag: 'fix', icon: '💰', title: 'По настоящей формуле', text: '«Премия и TR» теперь считает сумму по Котр и УП.' }
   ] },
@@ -20945,7 +20948,7 @@ textarea.route-addr-input {
 /* Потолок премии за полный месяц и расчёт по TR */
 (function(){
   const KEY = 'tip_premium', KNORM = 0.40, TAX = 0.13;
-  const fields = [['oklad','Оклад, ₽',102400],['kotr','Котр (из Пульса)',1],['krez','Крез',1],['rate','Курс УП с учётом веса, ₽',323.03],['up','УП за месяц',''],['plan','TR B2C: план',0.9],['fact','TR B2C: факт',0.801],['total','Встреч в расчёте TR за месяц','']];
+  const fields = [['oklad','Оклад, ₽',102400],['kotr','Котр (из Пульса)',1],['krez','Крез',1],['rate','Курс УП с учётом веса, ₽',323.03],['up','УП за месяц',''],['plan','TR B2C: план',0.9],['fact','TR B2C: факт',0.801],['total','Встреч в расчёте TR за месяц',''],['goal','🎯 Хочу получить на руки, ₽',40000],['days','Рабочих дней осталось',''],['per','УП с одной успешной встречи',0.32]];
   const num = v => parseFloat(String(v).replace(',', '.').replace(/\s/g, ''));
   const rub = n => Math.round(n).toLocaleString('ru-RU') + ' ₽';
   function open() {
@@ -20979,6 +20982,13 @@ textarea.route-addr-input {
         if (el.dataset.k === 'fact') el.value = auto.nag > 0 ? (auto.usp / auto.nag).toFixed(3).replace('.', ',') : '';
       });
     } catch (e) {}
+    // рабочие дни до конца месяца: без выходных и новогодних 1–8 января
+    const today = new Date();
+    let left = 0;
+    for (let d = new Date(today.getFullYear(), today.getMonth(), today.getDate()); d.getMonth() === today.getMonth(); d.setDate(d.getDate() + 1)) {
+      if (d.getDay() % 6 && !(d.getMonth() === 0 && d.getDate() <= 8)) left++;
+    }
+    inputs.forEach(el => { if (el.dataset.k === 'days') el.value = String(left); });
     function calc() {
       const v = {};
       inputs.forEach(el => { data[el.dataset.k] = el.value; v[el.dataset.k] = num(el.value); });
@@ -20989,6 +20999,16 @@ textarea.route-addr-input {
       if (sum >= 0) lines.push('Премия: ' + rub(sum) + '\nНа руки: ' + rub(sum * (1 - TAX)),
         'Из них по Котр: ' + rub(perKotr * v.kotr) + ', за УП: ' + rub(byUp),
         '+1 УП = ' + rub(v.rate) + ', +0,01 Котр = ' + rub(perKotr * 0.01));
+      if (v.goal > 0 && v.rate > 0 && perKotr >= 0) {
+        const need = Math.max(0, (v.goal / (1 - TAX) - perKotr * v.kotr) / v.rate), more = Math.max(0, need - (v.up || 0));
+        const dec = n => n.toLocaleString('ru-RU', { maximumFractionDigits: 1 });
+        lines.push('\n🎯 Чтобы получить на руки ' + rub(v.goal) + ':', 'всего нужно УП: ' + dec(need) + ', осталось: ' + dec(more));
+        if (more === 0) lines.push('Цель по УП достигнута ✅');
+        else {
+          if (v.days > 0) lines.push('в день: ' + dec(more / v.days) + ' УП');
+          if (v.per > 0) lines.push('это около ' + Math.ceil(more / v.per) + ' успешных встреч' + (v.days > 0 ? ' (' + Math.ceil(more / v.per / v.days) + ' в день)' : ''));
+        }
+      }
       if (v.plan > 0 && v.plan < 1 && v.fact >= 0 && v.fact <= 1) {
         lines.push('\nВыполнение TR: ' + (v.fact / v.plan * 100).toFixed(1).replace('.', ',') + '%');
         if (v.fact >= v.plan) lines.push('План по TR выполнен ✅');
