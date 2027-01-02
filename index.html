@@ -76,7 +76,7 @@
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>МВС отчёты</title>
-<meta name="app-build" content="2027-01-02-D">
+<meta name="app-build" content="2027-01-02-E">
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#101820">
 <!-- Подключение DaData для подсказок адресов (локально) -->
@@ -21032,6 +21032,59 @@ textarea.route-addr-input {
     document.body.appendChild(w);
     calc();
   }
+  // после 10 отработанных дней сами показываем, сколько осталось до цели (потом каждые 5 дней)
+  function auto() {
+    const splash = document.getElementById('mvsLiquidSplash');
+    if (document.hidden || (splash && !splash.classList.contains('mls-hide') && getComputedStyle(splash).display !== 'none')) return;
+    if (document.getElementById('goalWin') || document.getElementById('hereWin') || document.getElementById('weekWin')) return;
+    try {
+      const now = new Date(), h = loadHistory1();
+      let worked = 0;
+      for (let d = 1; d <= now.getDate(); d++) {
+        const e = h[new Date(now.getFullYear(), now.getMonth(), d).toLocaleDateString('ru-RU')];
+        if (e && (e.up > 0 || e.meetings > 0)) worked++;
+      }
+      if (worked < 10) return;
+      const mark = now.getFullYear() + '-' + now.getMonth() + '-' + Math.floor((worked - 10) / 5);
+      if (localStorage.getItem('goal_shown') === mark) return;
+      const data = JSON.parse(localStorage.getItem(KEY)) || {};
+      const val = (k, def) => { const n = num(data[k] ?? def); return n >= 0 ? n : def; };
+      const oklad = val('oklad', 102400), kotr = val('kotr', 1), krez = val('krez', 1), rate = val('rate', 323.03) || 323.03, goal = val('goal', 40000), per = val('per', 0.32);
+      const up = +state2.month.upDone || 0;
+      const need = Math.max(0, (goal / (1 - TAX) - 0.5 * krez * KNORM * oklad * kotr) / rate), more = Math.max(0, need - up);
+      let left = 0;
+      for (let d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1); d.getMonth() === now.getMonth(); d.setDate(d.getDate() + 1)) {
+        if (d.getDay() % 6 && !(d.getMonth() === 0 && d.getDate() <= 8)) left++;
+      }
+      const dec = n => n.toLocaleString('ru-RU', { maximumFractionDigits: 1 });
+      const lines = ['Отработано дней: ' + worked + ', осталось: ' + left, 'УП сделано: ' + dec(up) + ' из ' + dec(need)];
+      if (more === 0) lines.push('', 'Цель по УП достигнута ✅');
+      else {
+        lines.push('', 'Чтобы получить на руки ' + rub(goal) + ', нужно ещё:', '• УП: ' + dec(more) + (left ? ' (' + dec(more / left) + ' в день)' : ''));
+        if (per > 0) lines.push('• успешных встреч: около ' + Math.ceil(more / per) + (left ? ' (' + Math.ceil(more / per / left) + ' в день)' : ''));
+      }
+      localStorage.setItem('goal_shown', mark);
+      const w = document.createElement('div');
+      w.id = 'goalWin';
+      w.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px';
+      w.innerHTML = '<div style="width:100%;max-width:380px;background:#fff;color:#111;border-radius:16px;padding:16px"><b style="font-size:18px">🎯 До вашей премии</b>' +
+        '<div data-t style="margin-top:10px;font-size:15px;line-height:1.6;white-space:pre-line"></div>' +
+        '<div style="display:flex;gap:8px;margin-top:14px"><button type="button" data-k="open" style="flex:1;padding:13px;border:0;border-radius:12px;background:#2e7d32;color:#fff;font-weight:700;font-size:15px">Открыть расчёт</button>' +
+        '<button type="button" data-k="close" style="padding:13px 18px;border:0;border-radius:12px;background:#777;color:#fff;font-size:15px">Закрыть</button></div></div>';
+      w.querySelector('[data-t]').textContent = lines.join('\n');
+      ['pointerdown', 'touchstart', 'mousedown'].forEach(t => w.addEventListener(t, e => e.stopPropagation(), { passive: true }));
+      w.addEventListener('click', e => {
+        e.stopPropagation();
+        const k = e.target.closest('button')?.dataset.k;
+        if (!k && e.target !== w) return;
+        w.remove();
+        if (k === 'open') open();
+      });
+      document.body.appendChild(w);
+    } catch (e) {}
+  }
+  setInterval(auto, 20000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(auto, 2500); });
   const menu = document.getElementById('menu3');
   if (!menu) return;
   const btn = document.createElement('button');
