@@ -76,7 +76,7 @@
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>МВС отчёты</title>
-<meta name="app-build" content="2026-12-30-M">
+<meta name="app-build" content="2027-01-02-B">
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#101820">
 <!-- Подключение DaData для подсказок адресов (локально) -->
@@ -19342,6 +19342,9 @@ function showSoldSheet(item) {
 
 // ── Мини-презентация «Что нового» ──
 const RELEASES = [
+  { build: '2027-01-02-A', date: '2 января', title: 'Расчёт премии', slides: [
+    { tag: 'fix', icon: '💰', title: 'По настоящей формуле', text: '«Премия и TR» теперь считает сумму по Котр и УП.' }
+  ] },
   { build: '2026-12-30-B', date: '30 декабря', title: 'Итоги по неделям', slides: [
     { tag: 'new', icon: '📅', title: 'По пятницам', text: 'После отчёта вечером появятся недели с начала месяца. Вручную: «Итоги» → ⋮.' }
   ] },
@@ -20942,7 +20945,7 @@ textarea.route-addr-input {
 /* Потолок премии за полный месяц и расчёт по TR */
 (function(){
   const KEY = 'tip_premium', KNORM = 0.40, TAX = 0.13;
-  const fields = [['oklad','Оклад, ₽',102400],['kotr','Котр',1],['krez','Крез',1],['plan','TR B2C: план',0.9],['fact','TR B2C: факт',0.801],['total','Встреч в расчёте TR за месяц','']];
+  const fields = [['oklad','Оклад, ₽',102400],['kotr','Котр (из Пульса)',1],['krez','Крез',1],['rate','Курс УП с учётом веса, ₽',323.03],['up','УП за месяц',''],['plan','TR B2C: план',0.9],['fact','TR B2C: факт',0.801],['total','Встреч в расчёте TR за месяц','']];
   const num = v => parseFloat(String(v).replace(',', '.').replace(/\s/g, ''));
   const rub = n => Math.round(n).toLocaleString('ru-RU') + ' ₽';
   function open() {
@@ -20954,8 +20957,11 @@ textarea.route-addr-input {
       '<b style="font-size:18px">💰 Премия и TR</b>' +
       fields.map(([k, t]) => '<label style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px;font-size:14px">' + t +
         '<input data-k="' + k + '" inputmode="decimal" style="width:120px;font-size:16px;padding:8px;border-radius:8px;border:1px solid #bbb;background:#fff;color:#111"></label>').join('') +
+      '<div style="margin-top:12px;padding:12px;border-radius:12px;background:#f1f3f4;font-size:13px;line-height:1.55">' +
+        '<b>Котр вписывается из Пульса.</b><br><br><b>Формула расчёта премии</b><br>Премия = Китог × Котр × Оклад + Курс УП с уч. веса × УП<br>Китог = Доля Крез (0,50) × Крез × Кнорм (0,40)' +
+        '<br><br><span style="color:#555">Пример: 0,20 × 1,00 × 102 400 + 323,03 × 52,72 = 37 510,14 ₽</span></div>' +
       '<div data-out style="margin-top:12px;padding:12px;border-radius:12px;background:#e8f5e9;font-size:14px;line-height:1.5;white-space:pre-line"></div>' +
-      '<div style="font-size:12px;color:#666;margin-top:8px">Это потолок за полный месяц, а не прогноз: отпуск, прошлые периоды и связь TR с Котр здесь не учтены. Кнорм принят 0,40.</div>' +
+      '<div style="font-size:12px;color:#666;margin-top:8px">Оценка по формуле из приложения банка. Курс УП и Крез меняются: берите из кабинета. УП там могут отличаться от ваших отчётов. Кнорм 0,40.</div>' +
       '<button type="button" style="width:100%;margin-top:10px;padding:13px;border:0;border-radius:12px;background:#777;color:#fff;font-size:16px">Закрыть</button></div>';
     const inputs = [...w.querySelectorAll('input')], out = w.querySelector('[data-out]');
     inputs.forEach((el, i) => { el.value = data[el.dataset.k] ?? String(fields[i][2]).replace('.', ','); });
@@ -20966,6 +20972,7 @@ textarea.route-addr-input {
       const sum = (saved, id) => (+saved || 0) + (+String(getT2(id)).replace(',', '.') || 0);
       auto = { nag: sum(m.trMonth.nag, 'tr_nag'), usp: sum(m.trMonth.usp, 'tr_usp'),
         sn: sum(m.slotMonth.nag, 'slot_nag'), su: sum(m.slotMonth.usp, 'slot_usp'), up: +m.upDone || 0 };
+      if (auto.up > 0) inputs.forEach(el => { if (el.dataset.k === 'up') el.value = String(Math.round(auto.up * 100) / 100).replace('.', ','); });
       if (auto.nag > 0) inputs.forEach(el => {
         if (el.dataset.k === 'fact') el.value = (auto.usp / auto.nag).toFixed(3).replace('.', ',');
         if (el.dataset.k === 'total') el.value = String(auto.nag);
@@ -20976,8 +20983,11 @@ textarea.route-addr-input {
       inputs.forEach(el => { data[el.dataset.k] = el.value; v[el.dataset.k] = num(el.value); });
       try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {}
       const lines = [];
-      const sum = v.oklad * v.kotr * KNORM * v.krez;
-      if (sum >= 0) lines.push('Потолок: ' + rub(sum) + '\nНа руки: ' + rub(sum * (1 - TAX)), '+0,01 Котр = ' + rub(v.oklad * 0.01 * KNORM * v.krez));
+      // формула из приложения банка: 0,5 × Крез × Кнорм × Котр × оклад + курс УП × УП
+      const perKotr = 0.5 * v.krez * KNORM * v.oklad, byUp = v.rate * (v.up || 0), sum = perKotr * v.kotr + byUp;
+      if (sum >= 0) lines.push('Премия: ' + rub(sum) + '\nНа руки: ' + rub(sum * (1 - TAX)),
+        'Из них по Котр: ' + rub(perKotr * v.kotr) + ', за УП: ' + rub(byUp),
+        '+1 УП = ' + rub(v.rate) + ', +0,01 Котр = ' + rub(perKotr * 0.01));
       if (v.plan > 0 && v.plan < 1 && v.fact >= 0 && v.fact <= 1) {
         lines.push('\nВыполнение TR: ' + (v.fact / v.plan * 100).toFixed(1).replace('.', ',') + '%');
         if (v.fact >= v.plan) lines.push('План по TR выполнен ✅');
