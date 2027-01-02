@@ -76,7 +76,7 @@
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>МВС отчёты</title>
-<meta name="app-build" content="2027-01-02-B">
+<meta name="app-build" content="2027-01-02-C">
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#101820">
 <!-- Подключение DaData для подсказок адресов (локально) -->
@@ -20972,10 +20972,11 @@ textarea.route-addr-input {
       const sum = (saved, id) => (+saved || 0) + (+String(getT2(id)).replace(',', '.') || 0);
       auto = { nag: sum(m.trMonth.nag, 'tr_nag'), usp: sum(m.trMonth.usp, 'tr_usp'),
         sn: sum(m.slotMonth.nag, 'slot_nag'), su: sum(m.slotMonth.usp, 'slot_usp'), up: +m.upDone || 0 };
-      if (auto.up > 0) inputs.forEach(el => { if (el.dataset.k === 'up') el.value = String(Math.round(auto.up * 100) / 100).replace('.', ','); });
-      if (auto.nag > 0) inputs.forEach(el => {
-        if (el.dataset.k === 'fact') el.value = (auto.usp / auto.nag).toFixed(3).replace('.', ',');
+      // всегда берём текущий месяц, чтобы не оставались цифры прошлого
+      inputs.forEach(el => {
+        if (el.dataset.k === 'up') el.value = String(Math.round(auto.up * 100) / 100).replace('.', ',');
         if (el.dataset.k === 'total') el.value = String(auto.nag);
+        if (el.dataset.k === 'fact') el.value = auto.nag > 0 ? (auto.usp / auto.nag).toFixed(3).replace('.', ',') : '';
       });
     } catch (e) {}
     function calc() {
